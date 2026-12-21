@@ -3,7 +3,12 @@
 
 #include "esp_err.h"
 typedef enum {
-    OTA_IDLE, OTA_CHECKING, OTA_AVAILABLE, OTA_UP_TO_DATE, OTA_INSTALLING, OTA_FAILED
+    OTA_IDLE, 
+    OTA_CHECKING, 
+    OTA_AVAILABLE, 
+    OTA_UP_TO_DATE, 
+    OTA_INSTALLING, 
+    OTA_FAILED
 } ota_phase_t;
 
 typedef struct {

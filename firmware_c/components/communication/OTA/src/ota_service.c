@@ -41,11 +41,15 @@ static esp_app_desc_t offered_image;
 ota_status_t ota_service_status(void)
 {
     portENTER_CRITICAL(&status_lock);
+    // 读取当前ota状态的快照，内容包括ota的阶段、版本号以及错误码
     ota_status_t snapshot = status;
     portEXIT_CRITICAL(&status_lock);
     return snapshot;
 }
 
+/**
+ * 写入OTA状态，有写有读，这里和读取的函数ota_service_status都加了锁
+ */
 static void publish_status(ota_phase_t phase, unsigned long version, esp_err_t error)
 {
     portENTER_CRITICAL(&status_lock);
@@ -53,6 +57,10 @@ static void publish_status(ota_phase_t phase, unsigned long version, esp_err_t e
     portEXIT_CRITICAL(&status_lock);
 }
 
+/**
+ * 解析最多32位的版本号，目前只支持解析整数
+ * @retval 解析成功返回true，解析失败或者版本号不符合要求返回false
+ */
 static bool parse_version(const char version[32], unsigned long *value)
 {
     size_t len = strnlen(version, 32);
@@ -66,7 +74,6 @@ static bool parse_version(const char version[32], unsigned long *value)
     *value = number;
     return true;
 }
-
 
 /**
  * @brief 结束连接
@@ -106,6 +113,7 @@ static esp_err_t ota_check_image(bool install)
         .http_config = &http_config,
     };
     esp_https_ota_handle_t handle = NULL;
+    // 建立http会话
     esp_err_t err = esp_https_ota_begin(&ota_config, &handle);
     if (err != ESP_OK){
         ESP_LOGE(TAG, "OTA begin failed: %s", esp_err_to_name(err));
@@ -113,6 +121,7 @@ static esp_err_t ota_check_image(bool install)
     }
     
     esp_app_desc_t incoming;
+    // 从服务器镜像头取得项目名和版本存到incoming里面
     err = esp_https_ota_get_img_desc(handle, &incoming);
     if (err != ESP_OK){
         ESP_LOGE(TAG, "Read image description failed: %s", esp_err_to_name(err));
@@ -121,7 +130,7 @@ static esp_err_t ota_check_image(bool install)
     }else{
         // ESP_LOGI(TAG, "Running image: project = %s, version = %s", running->project_name, running->version);
         ESP_LOGI(TAG, "Server image: project = %.32s, version = %.32s", incoming.project_name, incoming.version);
-        // 比较目前（running）的和即将上传（incoming）的   
+        // 比较目前（running）的和即将上传（incoming）的
         unsigned long cur_ver, ser_ver;
         if (!parse_version(running->version, &cur_ver) || !parse_version(incoming.version, &ser_ver)){
             ESP_LOGW(TAG, "Invaild numeric version, skipping update.");
@@ -132,7 +141,8 @@ static esp_err_t ota_check_image(bool install)
             ESP_LOGW(TAG, "Image belongs to another project, skipping.");
             ota_service_connection_abort(handle);
             return ESP_ERR_INVALID_VERSION;
-        } else if (ser_ver <= cur_ver || !install) {
+        } else if (ser_ver <= cur_ver || !install) { 
+            // running的版本更高或者install请求为false时
             err = ota_service_connection_abort(handle);
             if (err == ESP_OK) {
                 offered_image = incoming;
@@ -140,13 +150,20 @@ static esp_err_t ota_check_image(bool install)
                                ser_ver, ESP_OK);
             }
             return err;
-        } else {
+        } else { // server的版本更高或者install请求为true时
+            /*
+            安装新版本前检查：
+            检查新读到的版本字符串和app_elf_sha256是否与offered_image一致
+            同一个版本号但不同构建也可能被拒绝，以免安装用户确认之后才被替换的构建
+            */ 
             if (memcmp(incoming.app_elf_sha256, offered_image.app_elf_sha256,
                        sizeof(incoming.app_elf_sha256)) != 0 ||
                 strncmp(incoming.version, offered_image.version, sizeof(incoming.version)) != 0) {
                 ota_service_connection_abort(handle);
                 return ESP_ERR_INVALID_VERSION;
             }
+
+            /* 检查通过正式开始从服务器获取新版固件 */
             ESP_LOGI(TAG, "Attempting to download update from %s", http_config.url);
 
             esp_err_t ota_progress_status;
@@ -214,6 +231,7 @@ static void start_request(bool install)
 {
     portENTER_CRITICAL(&status_lock);
     bool busy = status.phase == OTA_CHECKING || status.phase == OTA_INSTALLING;
+    // 如果ota既不是checking也不是installing状态，则不允许继续进行
     bool allowed = !busy && (!install || status.phase == OTA_AVAILABLE);
     if (allowed) {
         status.phase = install ? OTA_INSTALLING : OTA_CHECKING;

@@ -423,7 +423,7 @@ static void ui_draw_ota(void)
         hint = "Keep power connected";
         break;
     case OTA_UP_TO_DATE:
-        snprintf(message, sizeof(message), "No newer version");
+        snprintf(message, sizeof(message), "No newer version available, current version: %lu", snapshot.version);
         break;
     case OTA_FAILED:
         snprintf(message, sizeof(message), "%s", esp_err_to_name(snapshot.error));
