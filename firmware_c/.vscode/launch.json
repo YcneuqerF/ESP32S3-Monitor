@@ -1,10 +1,35 @@
+// {
+//     "version": "0.2.0",
+//     "configurations": [
+//         {
+//             "name": "ESP32-S3 JTAG",
+//             "type": "gdbtarget",
+//             "request": "attach"
+//         }
+//     ]
+// }
 {
-    "version": "0.2.0",
-    "configurations": [
-        {
-            "name": "ESP32-S3 JTAG",
-            "type": "gdbtarget",
-            "request": "attach"
-        }
+   "configurations": [
+     {
+       "name": "GDB",
+       "type": "cppdbg",
+       "request": "launch",
+       "MIMode": "gdb",
+       "miDebuggerPath": "${command:espIdf.getToolchainGdb}", "program":
+
+       "${workspaceFolder}/build/${command:espIdf.getProjectName}.elf", "windows": {
+
+        "program":
+       "${workspaceFolder}\\build\\${command:espIdf.getProjectName}.elf" },
+
+       "cwd": "${workspaceFolder}",
+       "miDebuggerServerAddress": "127.0.0.1:3333",
+       "launchCompleteCommand": "None",
+
+       "externalConsole": false,
+       "logging": {
+         "engineLogging": true
+      }
+     }
     ]
 }

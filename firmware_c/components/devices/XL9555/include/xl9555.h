@@ -8,8 +8,8 @@
 #include "iic.h"
 
 /* 引脚与相关参数定义 */
-// 中断
-#define XL9555_INT_IO               GPIO_NUM_14                     /* XL9555_INT引脚 */
+// 中断，用的P5模块中的SPI_MISO口（连着GPIO13）连接xl9555的IIC_INT
+#define XL9555_INT_IO               GPIO_NUM_13                     /* XL9555_INT引脚 */
 #define XL9555_INT                  gpio_get_level(XL9555_INT_IO)   /* 读取XL9555_INT的电平 */
 
 /* XL9555命令宏 */

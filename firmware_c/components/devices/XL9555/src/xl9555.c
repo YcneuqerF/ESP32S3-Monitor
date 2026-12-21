@@ -1,7 +1,6 @@
 #include "xl9555.h"
 #include "esp_system.h"
 
-
 i2c_obj_t xl9555_i2c_master;
 static i2c_master_dev_handle_t xl9555_dev_handle;
 static xl9555_interrupt_callback_t xl9555_interrupt_callback;

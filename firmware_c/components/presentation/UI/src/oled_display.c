@@ -63,7 +63,9 @@ static void displayinfo(void)
              (double)status.temperature);  /* 芯片内部温度，单位摄氏度 */
     oled_draw_line(40, line);
 
-    /* 第四行：显示当前本地日期和时间，未校时时提示 TIME NOT SET。 */
+    /* 第四行：显示当前本地日期和时间，未校时时提示 TIME NOT SET。
+    注：因为ESP32的系统时钟是整个系统共享的资源，所以在telemetry_service中解码的qt时间帧，无需传到这边来
+    */
     const time_t now = time(NULL); // 读取当前 Unix 时间戳，单位为秒
     struct tm local;
     if (now >= OLED_VALID_TIME_EPOCH && localtime_r(&now, &local) != NULL) {

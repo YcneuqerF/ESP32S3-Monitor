@@ -14,9 +14,12 @@ idf_component_register(
         "communication/BLE/src"
         "communication/protocol/src"
         "communication/telemetry/src"
+        "communication/WIFI/src"
+        "communication/OTA/src"
         "presentation/UI/src"
         "presentation/PicProcess/src"
         "system/monitor/src"
+        "system/time_service/src"
         "../main/APP/src"
     INCLUDE_DIRS
         "bus/IIC/include"
@@ -33,10 +36,13 @@ idf_component_register(
         "communication/BLE/include"
         "communication/protocol/include"
         "communication/telemetry/include"
+        "communication/WIFI/include"
+        "communication/OTA/include"
         "presentation/UI/include"
         "presentation/PicProcess/include"
         "system/app_config/include"
         "system/monitor/include"
+        "system/time_service/include"
         "../main/APP/include"
     REQUIRES
         esp_driver_rmt
@@ -58,6 +64,14 @@ idf_component_register(
         esp_partition
         esp_rom
         esp_psram
+        esp_wifi
+        esp_netif
+        esp_event
+        esp_http_client
+        esp_https_ota
+        app_update
+    EMBED_TXTFILES
+        "communication/OTA/certs/server_cert.pem"
 )
 
 component_compile_options(-ffast-math -O3 -Wno-error=format -Wno-format)

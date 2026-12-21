@@ -6,6 +6,7 @@
 typedef enum {
     MENU_ITEM_RECEIVER,
     MENU_ITEM_SENSOR,
+    MENU_ITEM_OTA,
     MENU_ITEM_HOME,
     MENU_ITEM_COUNT
 } menu_item_t;

@@ -4,6 +4,7 @@ set(IDF_TARGET esp32s3)
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 
+set(PROJECT_VER "2")
 project(esp32s3_monitor_c)
 
 # The image partition is mounted read-only by pic_process_init().

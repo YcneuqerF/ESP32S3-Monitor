@@ -6,7 +6,7 @@
 #define SPI_LCD_TYPE    1           /* SPI接口屏幕类型（1：2.4寸SPILCD  0：1.3寸SPILCD） */  
 
 spi_device_handle_t MY_LCD_Handle;
-uint8_t lcd_buf[LCD_TOTAL_BUF_SIZE];
+static uint8_t lcd_buf[LCD_BUF_SIZE];
 lcd_obj_t lcd_self;
 
 /**
@@ -768,7 +768,7 @@ void lcd_init(void)
     esp_err_t ret = 0;
 
     lcd_self.dir = 0;
-    lcd_self.wr = LCD_NUM_WR;
+    lcd_self.wr = LCD_NUM_DC;
     lcd_self.cs = LCD_NUM_CS;
 
     /* SPI驱动接口配置 */
@@ -781,6 +781,9 @@ void lcd_init(void)
     ret = spi_bus_add_device(SPI2_HOST, &devcfg, &MY_LCD_Handle);
     ESP_ERROR_CHECK(ret);
 
+    // 这里是推挽输出，GPIO会主动驱动高、低电平。内部上拉和下拉都是弱电阻（阻值大，电流小，功耗低，驱动能力弱）
+    // 主要在GPIO停止主动驱动、且对应电阻仍然启用时，为引脚提供默认电平。
+    // 开启了上拉也不会让GPIO已进入输出模式就输出高电平。
     gpio_config_t gpio_init_struct = {
         .intr_type = GPIO_INTR_DISABLE,
         .mode = GPIO_MODE_OUTPUT,

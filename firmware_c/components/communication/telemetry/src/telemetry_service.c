@@ -166,7 +166,7 @@ static void command_task(void *arg)
             time_t epoch;
             if (protocol_decode_time(&frame, &epoch)) {
                 const struct timeval tv = {.tv_sec = epoch, .tv_usec = 0};
-                // 设置 ESP32 的系统时钟；这是校时生效的关键调用。
+                // 设置 ESP32 的系统时钟（这个时钟是整个系统的共享资源）；这是校时生效的关键调用。
                 if (settimeofday(&tv, NULL) == 0) {
                     ESP_LOGI(tag, "System time synchronized from UART");
                     telemetry_log_send(TELEMETRY_LOG_INFO, tag,

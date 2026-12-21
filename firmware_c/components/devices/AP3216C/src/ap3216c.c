@@ -1,6 +1,5 @@
 #include "ap3216c.h"
 
-
 i2c_obj_t ap3216c_master;
 static i2c_master_dev_handle_t ap3216c_dev_handle;
 

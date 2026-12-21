@@ -24,6 +24,8 @@
 #include "ap3216c_ser.h"
 #include "rmt_nec_rx.h"
 #include "rmt_ser.h"
+#include "wifi_service.h"
+#include "ota_service.h"
 
 #include <stdio.h>
 #include <time.h>
@@ -47,6 +49,24 @@ static esp_err_t demo_nvs_init(void)
     }
     return ret;
 }
+
+/**
+ * OTA升级自检函数，这里用AP3216C是否正常作为自检的指标。注：此函数来源ota_service.h中的函数指针
+ */
+static esp_err_t board_self_test(esp_err_t sensor_init_result)
+{
+    /* 模拟自检失败，测试回滚功能 */
+    // ESP_LOGW(MAINTAG, "Rollback test:forcing self-test failure in v6.");
+    // return ESP_FAIL;
+
+    if (sensor_init_result != ESP_OK){
+        return sensor_init_result;
+    }
+    uint16_t ir, ps, als;
+    /* 试着读取传感器数值 */
+    return ap3216c_read_data(&ir, &ps, &als);
+}
+
 
 /**
  * @brief 初始化板载外设和服务，并周期性翻转运行指示灯。
@@ -80,18 +100,31 @@ void app_main(void)
     ESP_ERROR_CHECK(oled_display_start());
     ESP_ERROR_CHECK(ui_display_start());                 /* 外设和服务就绪后启动图片解码 */
     ESP_ERROR_CHECK(rmt_ser_start());                     /* 红外接收任务 */
+
+    /* self diagnostic, if fail, rollback */
+    // ESP_LOGI(MAINTAG, "checking the new version...");
+    esp_err_t self_check_err = ota_service_self_check(board_self_test, sensor_init_err);
+    if (self_check_err == ESP_OK){
+        ESP_LOGI(MAINTAG, "Running image marked VALID");
+    }else{
+        ESP_LOGI(MAINTAG, "error occured when self-checking: %s", esp_err_to_name(self_check_err));
+    }
+
     if (sensor_init_err == ESP_OK) {
         const esp_err_t sensor_start_err = ap3216c_start_ser();
         if (sensor_start_err != ESP_OK) {
-            ESP_LOGW(MAINTAG, "AP3216C sampling task failed: %s",
-                     esp_err_to_name(sensor_start_err));
+            ESP_LOGW(MAINTAG, "AP3216C sampling task failed: %s", esp_err_to_name(sensor_start_err));
             telemetry_log_send(TELEMETRY_LOG_WARN, 
                                MAINTAG,
                                "AP3216C sampling task failed",
                                TELEMETRY_LOG_DIRECT);
         }
     }
-    heap_caps_print_all_task_stat_overview();
+    
+    wifi_service_init();
+    
+
+
     while (true) {
         LED_TOGGLE();
         vTaskDelay(pdMS_TO_TICKS(500));

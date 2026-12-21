@@ -7,6 +7,7 @@
 static const char *const menu_labels[MENU_ITEM_COUNT] = {
     "IR / BLE DATA",
     "AP3216C SENSOR",
+    "OTA UPDATE",
     "RETURN HOME",
 };
 
@@ -21,7 +22,7 @@ void menu_display_draw(menu_item_t selected)
     lcd_fill(24, 39, 295, 40, LGRAY);
 
     for (int i = 0; i < MENU_ITEM_COUNT; ++i) {
-        const uint16_t y = (uint16_t)(58 + i * 46);
+        const uint16_t y = (uint16_t)(50 + i * 40);
         const bool active = i == (int)selected;
         /* lcd_show_string() 使用白色字符背景；选中项只画边框，避免白字消失。 */
         if (active) {

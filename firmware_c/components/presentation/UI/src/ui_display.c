@@ -10,6 +10,7 @@
 #include "home_display.h"
 #include "lcd.h"
 #include "menu_display.h"
+#include "ota_service.h"
 #include "pic_process.h"
 #include "xl9555.h"
 
@@ -67,6 +68,7 @@ typedef enum {
     UI_PAGE_MENU,
     UI_PAGE_RECEIVER,
     UI_PAGE_SENSOR,
+    UI_PAGE_OTA,
 } ui_page_t;
 
 /** @brief Latest telemetry is retained while its page is hidden. */
@@ -400,6 +402,44 @@ static void ui_draw_sensor(const ui_sensor_state_t *state)
     lcd_show_string(40, 211, 240, 16, 16, "K0 BACK TO MENU", GRAY);
 }
 
+/* Only accept confirmation after the offer has actually been drawn. */
+static ota_phase_t displayed_ota_phase;
+
+static void ui_draw_ota(void)
+{
+    ota_status_t snapshot = ota_service_status();
+    char message[64];
+    const char *hint = "K0 BACK";
+    switch (snapshot.phase) {
+    case OTA_CHECKING:
+        snprintf(message, sizeof(message), "Checking for updates...");
+        break;
+    case OTA_AVAILABLE:
+        snprintf(message, sizeof(message), "Version %lu available", snapshot.version);
+        hint = "K2 INSTALL   K0 CANCEL";
+        break;
+    case OTA_INSTALLING:
+        snprintf(message, sizeof(message), "Installing update...");
+        hint = "Keep power connected";
+        break;
+    case OTA_UP_TO_DATE:
+        snprintf(message, sizeof(message), "No newer version");
+        break;
+    case OTA_FAILED:
+        snprintf(message, sizeof(message), "%s", esp_err_to_name(snapshot.error));
+        hint = "K2 RETRY   K0 BACK";
+        break;
+    default:
+        snprintf(message, sizeof(message), "Ready");
+        break;
+    }
+    lcd_clear(WHITE);
+    LCD_SHOW_TITLE_ON_2P4("OTA UPDATE", DARKBLUE);
+    lcd_show_string(24, 84, 280, 32, 16, message, BLACK);
+    lcd_show_string(24, 184, 280, 24, 16, (char *)hint, DARKBLUE);
+    displayed_ota_phase = snapshot.phase;
+}
+
 /** @brief Draw the active page after a transition or visible data update.
  * @param page current LCD page, updated after a navigation key.
  * @param selected currently highlighted menu item.
@@ -412,6 +452,7 @@ static void ui_draw_page(ui_page_t page, menu_item_t selected,
                          const ui_sensor_state_t *sensor)
 {
     switch (page) {
+        case UI_PAGE_OTA: ui_draw_ota(); break;
         case UI_PAGE_HOME: home_display_draw(); break;
         case UI_PAGE_MENU: menu_display_draw(selected); break;
         case UI_PAGE_RECEIVER: ui_draw_receiver(receiver); break;
@@ -505,8 +546,23 @@ static void ui_handle_key(uint8_t key, ui_page_t *page,
         } else if (key == KEY0_PRES) {
             *page = UI_PAGE_HOME;
         } else if (key == KEY2_PRES) {
-            *page = *selected == MENU_ITEM_RECEIVER ? UI_PAGE_RECEIVER :
+            if (*selected == MENU_ITEM_OTA) {
+                ota_service_check();
+                *page = UI_PAGE_OTA;
+            } else {
+                *page = *selected == MENU_ITEM_RECEIVER ? UI_PAGE_RECEIVER :
                     *selected == MENU_ITEM_SENSOR ? UI_PAGE_SENSOR : UI_PAGE_HOME;
+            }
+        }
+    } else if (*page == UI_PAGE_OTA) {
+        if (key == KEY0_PRES && displayed_ota_phase != OTA_INSTALLING) {
+            *page = UI_PAGE_MENU;
+        } else if (key == KEY2_PRES && displayed_ota_phase == OTA_AVAILABLE) {
+            ota_service_confirm();
+        } else if (key == KEY2_PRES && displayed_ota_phase == OTA_FAILED) {
+            ota_service_check();
+        } else {
+            return;
         }
     } else if (key == KEY0_PRES) {
         *page = UI_PAGE_MENU;
@@ -539,7 +595,11 @@ static void ui_display_task(void *arg)
     ui_queue_event_t event;
     /* 进入界面任务的循环 */
     while (true) {
-        if (xQueueReceive(ui_queue, &event, portMAX_DELAY) != pdPASS) {
+        if (page == UI_PAGE_OTA && ota_service_status().phase != displayed_ota_phase) {
+            ui_draw_ota();
+        }
+        TickType_t wait = page == UI_PAGE_OTA ? pdMS_TO_TICKS(150) : portMAX_DELAY;
+        if (xQueueReceive(ui_queue, &event, wait) != pdPASS) {
             continue;
         }
         if (event.type == UI_EVENT_KEY) {
