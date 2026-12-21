@@ -1,5 +1,7 @@
 /build*/
 /firmware_c/build/
+/firmware_c/docs/
+/firmware_c/components/communication/WIFI/include/wifi_setting.h
 /firmware_cpp/
 /.cache/
 /tmp/
