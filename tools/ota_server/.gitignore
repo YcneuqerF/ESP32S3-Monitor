@@ -1,0 +1,4 @@
+/certs/
+/firmware/
+*.log
+__pycache__/
