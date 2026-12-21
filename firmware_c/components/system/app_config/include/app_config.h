@@ -1,0 +1,15 @@
+#pragma once
+
+#define MONITOR_DEVICE_ID "ESP32S3-001"
+#define MONITOR_FIRMWARE_VERSION "1.0.0"
+#define MONITOR_REPORT_INTERVAL_MS 1000
+
+#define MONITOR_UART_PORT 0
+#define MONITOR_UART_BAUD_RATE 115200
+#define MONITOR_UART_TX_GPIO 43
+#define MONITOR_UART_RX_GPIO 44
+
+#define MONITOR_MAX_COMMAND_SIZE 1024U
+#define MONITOR_GET_STATUS_COMMAND "{\"cmd\":\"get_status\"}"
+#define MONITOR_SET_TIME_PREFIX "{\"cmd\":\"set_time\",\"epoch\":"
+#define MONITOR_HEADER_SIZE 2U

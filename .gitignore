@@ -1,0 +1,8 @@
+/build*/
+/firmware_c/build/
+/firmware_cpp/
+/.cache/
+/tmp/
+*.user
+sdkconfig.old
+

@@ -1,0 +1,600 @@
+#include "ui_display.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/queue.h"
+#include "freertos/task.h"
+#include "home_display.h"
+#include "lcd.h"
+#include "menu_display.h"
+#include "pic_process.h"
+#include "xl9555.h"
+
+#define UI_QUEUE_LENGTH 16
+#define UI_WRITE_BYTES 18
+#define UI_KEY_DEBOUNCE_MS 20
+#define UI_LABEL_X 30
+#define UI_VALUE_X 96
+#define UI_VALUE_RIGHT 295
+#define UI_ROW_HEIGHT 16
+#define UI_IR_KEY_Y 62
+#define UI_IR_NAME_Y 82
+#define UI_BLE_WRITE_Y 134
+#define UI_BLE_STATUS_Y 154
+#define UI_BLE_ADDR_Y 174
+#define UI_SENSOR_ALS_Y 70
+#define UI_SENSOR_PS_Y 104
+#define UI_SENSOR_IR_Y 138
+#define UI_SENSOR_VALUE_WIDTH (6U * (UI_ROW_HEIGHT / 2U))
+
+/** @brief A queue entry owns its event data after the sender returns. */
+typedef struct {
+    ui_event_type_t type;
+    union {
+        struct {
+            uint8_t key;
+            char name[26];
+        } ir;
+        struct {
+            uint16_t handle;
+            uint16_t len;
+            uint8_t data[UI_WRITE_BYTES];
+        } ble_write;
+        struct {
+            bool enabled;
+        } temp_notify;
+        struct {
+            bool connected;
+            esp_bd_addr_t remote_bda;
+        } ble_connect;
+        struct {
+            uint16_t ir;
+            uint16_t ps;
+            uint16_t als;
+        } ap3216c;
+        struct {
+            uint8_t code;
+        } key;
+    } value;
+} ui_queue_event_t;
+
+/** @brief LCD pages managed by the single display task. */
+typedef enum {
+    UI_PAGE_HOME,
+    UI_PAGE_MENU,
+    UI_PAGE_RECEIVER,
+    UI_PAGE_SENSOR,
+} ui_page_t;
+
+/** @brief Latest telemetry is retained while its page is hidden. */
+typedef struct {
+    uint8_t ir_key;
+    char ir_name[26];
+    uint16_t write_handle;
+    uint16_t write_len;
+    uint8_t write_data[UI_WRITE_BYTES];
+    bool notify_enabled;
+    bool connected;
+    esp_bd_addr_t remote_bda;
+} ui_receiver_state_t;
+
+/** @brief Latest valid AP3216C reading retained across page changes. */
+typedef struct {
+    uint16_t ir;
+    uint16_t ps;
+    uint16_t als;
+    bool valid;
+} ui_sensor_state_t;
+
+static const char *TAG = "UI_DISPLAY";
+static QueueHandle_t ui_queue;
+static TaskHandle_t ui_key_task_handle;
+
+/** @brief Wake the key task from the XL9555 interrupt callback.
+ * @param arg key task handle registered with the XL9555 driver.
+ * @retval no return value.
+ */
+static void IRAM_ATTR ui_key_interrupt_callback(void *arg)
+{
+    TaskHandle_t key_task = (TaskHandle_t)arg;
+    BaseType_t higher_priority_woken = pdFALSE;
+    vTaskNotifyGiveFromISR(key_task, &higher_priority_woken);
+    if (higher_priority_woken == pdTRUE) {
+        portYIELD_FROM_ISR();
+    }
+}
+
+/** @brief Copy a producer's event into the display queue without blocking.
+ * @param event display event to copy or process.
+ * @retval true if queued; false for invalid input, unavailable queue, or full queue.
+ * @note The event payload is copied before this function returns; sending never waits for queue space.
+ */
+bool ui_post(const ui_event_t *event)
+{
+    if (event == NULL || ui_queue == NULL) {
+        return false;
+    }
+
+    ui_queue_event_t queued = {.type = event->type};
+    switch (event->type) {
+        case UI_EVENT_IR:
+            queued.value.ir.key = event->value.ir.key;
+            if (event->value.ir.name != NULL) {
+                snprintf(queued.value.ir.name, sizeof(queued.value.ir.name), "%s",
+                         event->value.ir.name);
+            }
+            break;
+        case UI_EVENT_BLE_WRITE:
+            queued.value.ble_write.handle = event->value.ble_write.handle;
+            queued.value.ble_write.len = event->value.ble_write.len;
+            if (queued.value.ble_write.len != 0 && event->value.ble_write.data == NULL) {
+                return false;
+            }
+            size_t count = queued.value.ble_write.len < sizeof(queued.value.ble_write.data) ?
+                           queued.value.ble_write.len : sizeof(queued.value.ble_write.data);
+            if (count != 0) {
+                memcpy(queued.value.ble_write.data, event->value.ble_write.data, count);
+            }
+            break;
+        case UI_EVENT_TEMP_NOTIFY:
+            queued.value.temp_notify.enabled = event->value.temp_notify.enabled;
+            break;
+        case UI_EVENT_BLE_CONNECT:
+            queued.value.ble_connect.connected = event->value.ble_connect.connected;
+            memcpy(queued.value.ble_connect.remote_bda, event->value.ble_connect.remote_bda,
+                   sizeof(queued.value.ble_connect.remote_bda));
+            break;
+        case UI_EVENT_AP3216C_DATA_UPDATED:
+            queued.value.ap3216c.ir = event->value.ap3216c.ir;
+            queued.value.ap3216c.ps = event->value.ap3216c.ps;
+            queued.value.ap3216c.als = event->value.ap3216c.als;
+            break;
+        case UI_EVENT_KEY:
+            if (event->value.key.code < KEY0_PRES ||
+                event->value.key.code > KEY3_PRES) {
+                return false;
+            }
+            queued.value.key.code = event->value.key.code;
+            break;
+        default:
+            return false;
+    }
+
+    if (xQueueSend(ui_queue, &queued, 0) != pdPASS) {
+        ESP_LOGW(TAG, "display queue full; event dropped");
+        return false;
+    }
+    return true;
+}
+
+/** @brief Save the newest event values regardless of the visible page.
+ * @param receiver latest retained receiver state.
+ * @param sensor latest retained sensor state.
+ * @param event display event to copy or process.
+ * @retval no return value.
+ */
+static void ui_store_event(ui_receiver_state_t *receiver, ui_sensor_state_t *sensor,
+                           const ui_queue_event_t *event)
+{
+    switch (event->type) {
+        case UI_EVENT_IR:
+            receiver->ir_key = event->value.ir.key;
+            memcpy(receiver->ir_name, event->value.ir.name, sizeof(receiver->ir_name));
+            break;
+        case UI_EVENT_BLE_WRITE:
+            receiver->write_handle = event->value.ble_write.handle;
+            receiver->write_len = event->value.ble_write.len;
+            memcpy(receiver->write_data, event->value.ble_write.data,
+                   sizeof(receiver->write_data));
+            break;
+        case UI_EVENT_TEMP_NOTIFY:
+            receiver->notify_enabled = event->value.temp_notify.enabled;
+            break;
+        case UI_EVENT_BLE_CONNECT:
+            receiver->connected = event->value.ble_connect.connected;
+            memcpy(receiver->remote_bda, event->value.ble_connect.remote_bda,
+                   sizeof(receiver->remote_bda));
+            break;
+        case UI_EVENT_AP3216C_DATA_UPDATED:
+            sensor->ir = event->value.ap3216c.ir;
+            sensor->ps = event->value.ap3216c.ps;
+            sensor->als = event->value.ap3216c.als;
+            sensor->valid = true;
+            break;
+        case UI_EVENT_KEY:
+            break;
+    }
+}
+
+/** 
+ * @brief Format the most recent BLE write as ASCII or hexadecimal.
+ * @param state latest retained receiver state.
+ * @param line destination text buffer.
+ * @param capacity output buffer capacity in bytes.
+ * @retval no return value.
+ */
+static void ui_format_ble_write(const ui_receiver_state_t *state, char *line, size_t capacity)
+{
+    size_t stored = state->write_len < sizeof(state->write_data) ?
+                    state->write_len : sizeof(state->write_data);
+    bool printable = stored != 0;
+    for (size_t i = 0; i < stored; ++i) {
+        if (state->write_data[i] < 0x20 || state->write_data[i] > 0x7e) {
+            printable = false;
+            break;
+        }
+    }
+    if (printable) {
+        snprintf(line, capacity, "%04X:%.*s%s", state->write_handle,
+                 (int)stored, (const char *)state->write_data,
+                 state->write_len > stored ? ".." : "");
+        return;
+    }
+    int used = snprintf(line, capacity, "%04X:", state->write_handle);
+    size_t shown = stored < 8 ? stored : 8;
+    for (size_t i = 0; i < shown && used < (int)capacity; ++i) {
+        used += snprintf(line + used, capacity - (size_t)used,
+                         "%02X", state->write_data[i]);
+    }
+    if (state->write_len > shown && used < (int)capacity) {
+        snprintf(line + used, capacity - (size_t)used, "..");
+    }
+}
+
+/** @brief Draw the IR/BLE page from the retained receiver state.
+ * @param state latest retained receiver state.
+ * @retval no return value.
+ */
+static void ui_draw_receiver(const ui_receiver_state_t *state)
+{
+    char line[32];
+    lcd_clear(WHITE);
+    lcd_draw_rounded_border(BLACK, 4, 20);
+    LCD_SHOW_TITLE_ON_2P4("ESP32-S3 Demo", DARKBLUE);
+    lcd_fill(24, 36, 295, 36, LGRAY);
+    lcd_show_string(UI_LABEL_X, 42, 120, 16, 16, "INFRARED", RED);
+    lcd_show_string(UI_LABEL_X, UI_IR_KEY_Y, 64, 16, 16, "KEY:", RED);
+    lcd_show_string(UI_LABEL_X, UI_IR_NAME_Y, 64, 16, 16, "SYMBOL:", RED);
+    lcd_fill(24, 106, 295, 107, LGRAY);
+    lcd_show_string(UI_LABEL_X, 114, 120, 16, 16, "BLUETOOTH", DARKBLUE);
+    lcd_show_string(UI_LABEL_X, UI_BLE_WRITE_Y, 64, 16, 16, "WRITE:", RED);
+    lcd_show_string(UI_LABEL_X, UI_BLE_STATUS_Y, 44, 16, 16, "NTF:", RED);
+    lcd_show_string(138, UI_BLE_STATUS_Y, 48, 16, 16, "LINK:", RED);
+    lcd_show_string(UI_LABEL_X, UI_BLE_ADDR_Y, 64, 16, 16, "ADDR:", RED);
+
+    if (state->ir_name[0] != '\0') {
+        snprintf(line, sizeof(line), "%u", (unsigned)state->ir_key);
+        lcd_show_string(UI_VALUE_X, UI_IR_KEY_Y, 190, UI_ROW_HEIGHT, 16, line, BLUE);
+        lcd_show_string(UI_VALUE_X, UI_IR_NAME_Y, 190, UI_ROW_HEIGHT, 16,
+                        (char *)state->ir_name, BLUE);
+    }
+    if (state->write_len != 0) {
+        ui_format_ble_write(state, line, sizeof(line));
+        lcd_show_string(UI_VALUE_X, UI_BLE_WRITE_Y, 190, UI_ROW_HEIGHT, 16, line, BLUE);
+    }
+    lcd_show_string(76, UI_BLE_STATUS_Y, 54, UI_ROW_HEIGHT, 16,
+                    state->notify_enabled ? "ON" : "OFF", BLUE);
+    lcd_show_string(190, UI_BLE_STATUS_Y, 106, UI_ROW_HEIGHT, 16,
+                    state->connected ? "Connected" : "Disconnected", BLUE);
+    if (state->connected) {
+        snprintf(line, sizeof(line), "%02X:%02X:%02X:%02X:%02X:%02X",
+                 state->remote_bda[0], state->remote_bda[1], state->remote_bda[2],
+                 state->remote_bda[3], state->remote_bda[4], state->remote_bda[5]);
+        lcd_show_string(UI_VALUE_X, UI_BLE_ADDR_Y, UI_VALUE_RIGHT - UI_VALUE_X,
+                        UI_ROW_HEIGHT, 16, line, BLUE);
+    }
+    lcd_show_string(40, 211, 240, 16, 16, "K0 BACK TO MENU", GRAY);
+}
+
+/** @brief Refresh only the receiver fields changed by an incoming event.
+ * @param state latest retained receiver state.
+ * @param type kind of receiver event that changed the display state.
+ * @retval no return value.
+ */
+static void ui_draw_receiver_event(const ui_receiver_state_t *state,
+                                   ui_event_type_t type)
+{
+    char line[32];
+    switch (type) {
+        case UI_EVENT_IR:
+            snprintf(line, sizeof(line), "%u", (unsigned)state->ir_key);
+            lcd_fill(UI_VALUE_X, UI_IR_KEY_Y, UI_VALUE_RIGHT,
+                     UI_IR_KEY_Y + UI_ROW_HEIGHT - 1, WHITE);
+            lcd_show_string(UI_VALUE_X, UI_IR_KEY_Y, 190, UI_ROW_HEIGHT, 16, line, BLUE);
+            lcd_fill(UI_VALUE_X, UI_IR_NAME_Y, UI_VALUE_RIGHT,
+                     UI_IR_NAME_Y + UI_ROW_HEIGHT - 1, WHITE);
+            lcd_show_string(UI_VALUE_X, UI_IR_NAME_Y, 190, UI_ROW_HEIGHT, 16,
+                            (char *)state->ir_name, BLUE);
+            break;
+        case UI_EVENT_BLE_WRITE:
+            ui_format_ble_write(state, line, sizeof(line));
+            lcd_fill(UI_VALUE_X, UI_BLE_WRITE_Y, UI_VALUE_RIGHT,
+                     UI_BLE_WRITE_Y + UI_ROW_HEIGHT - 1, WHITE);
+            lcd_show_string(UI_VALUE_X, UI_BLE_WRITE_Y, 190, UI_ROW_HEIGHT, 16, line, BLUE);
+            break;
+        case UI_EVENT_TEMP_NOTIFY:
+            lcd_fill(76, UI_BLE_STATUS_Y, 130,
+                     UI_BLE_STATUS_Y + UI_ROW_HEIGHT - 1, WHITE);
+            lcd_show_string(76, UI_BLE_STATUS_Y, 54, UI_ROW_HEIGHT, 16,
+                            state->notify_enabled ? "ON" : "OFF", BLUE);
+            break;
+        case UI_EVENT_BLE_CONNECT:
+            lcd_fill(190, UI_BLE_STATUS_Y, UI_VALUE_RIGHT,
+                     UI_BLE_STATUS_Y + UI_ROW_HEIGHT - 1, WHITE);
+            lcd_show_string(190, UI_BLE_STATUS_Y, 106, UI_ROW_HEIGHT, 16,
+                            state->connected ? "Connected" : "Disconnected", BLUE);
+            lcd_fill(UI_VALUE_X, UI_BLE_ADDR_Y, UI_VALUE_RIGHT,
+                     UI_BLE_ADDR_Y + UI_ROW_HEIGHT - 1, WHITE);
+            if (state->connected) {
+                snprintf(line, sizeof(line), "%02X:%02X:%02X:%02X:%02X:%02X",
+                         state->remote_bda[0], state->remote_bda[1], state->remote_bda[2],
+                         state->remote_bda[3], state->remote_bda[4], state->remote_bda[5]);
+                lcd_show_string(UI_VALUE_X, UI_BLE_ADDR_Y, UI_VALUE_RIGHT - UI_VALUE_X,
+                                UI_ROW_HEIGHT, 16, line, BLUE);
+            }
+            break;
+        default:
+            ESP_LOGW(TAG, "Unknown Event Occur");
+            break;
+    }
+}
+
+/** @brief Replace one sensor value without touching its label or other rows.
+ * @param y top coordinate of the value row.
+ * @param value raw sensor reading.
+ * @param valid whether a reading has been received.
+ * @retval no return value.
+ */
+static void ui_draw_sensor_value(uint16_t y, uint16_t value, bool valid)
+{
+    char line[16];
+    lcd_fill(UI_VALUE_X, y, UI_VALUE_X + UI_SENSOR_VALUE_WIDTH - 1,
+             y + UI_ROW_HEIGHT - 1, WHITE);
+    if (valid) {
+        snprintf(line, sizeof(line), "%u", (unsigned)value);
+    } else {
+        snprintf(line, sizeof(line), "--");
+    }
+    lcd_show_string(UI_VALUE_X, y, UI_SENSOR_VALUE_WIDTH, UI_ROW_HEIGHT,
+                    UI_ROW_HEIGHT, line, BLUE);
+}
+
+/** @brief Refresh only AP3216C readings that changed.
+ * @param state latest retained sensor state.
+ * @param previous previously drawn state, or NULL when drawing a whole page.
+ * @retval no return value.
+ */
+static void ui_draw_sensor_values(const ui_sensor_state_t *state,
+                                  const ui_sensor_state_t *previous)
+{
+    if (previous == NULL || !previous->valid || previous->als != state->als) {
+        ui_draw_sensor_value(UI_SENSOR_ALS_Y, state->als, state->valid);
+    }
+    if (previous == NULL || !previous->valid || previous->ps != state->ps) {
+        ui_draw_sensor_value(UI_SENSOR_PS_Y, state->ps, state->valid);
+    }
+    if (previous == NULL || !previous->valid || previous->ir != state->ir) {
+        ui_draw_sensor_value(UI_SENSOR_IR_Y, state->ir, state->valid);
+    }
+}
+
+/** @brief Draw the AP3216C sensor page from the retained state.
+ * @param state latest retained sensor state.
+ * @retval no return value.
+ */
+static void ui_draw_sensor(const ui_sensor_state_t *state)
+{
+    lcd_clear(WHITE);
+    LCD_SHOW_TITLE_ON_2P4("ALS / PS", DARKBLUE);
+    lcd_fill(24, 42, 295, 43, LGRAY);
+    lcd_show_string(UI_LABEL_X, UI_SENSOR_ALS_Y, UI_VALUE_X - UI_LABEL_X,
+                    UI_ROW_HEIGHT, UI_ROW_HEIGHT, "ALS:", DARKBLUE);
+    lcd_show_string(UI_LABEL_X, UI_SENSOR_PS_Y, UI_VALUE_X - UI_LABEL_X,
+                    UI_ROW_HEIGHT, UI_ROW_HEIGHT, "PS:", DARKBLUE);
+    lcd_show_string(UI_LABEL_X, UI_SENSOR_IR_Y, UI_VALUE_X - UI_LABEL_X,
+                    UI_ROW_HEIGHT, UI_ROW_HEIGHT, "IR:", DARKBLUE);
+    ui_draw_sensor_values(state, NULL);
+    lcd_show_string(40, 211, 240, 16, 16, "K0 BACK TO MENU", GRAY);
+}
+
+/** @brief Draw the active page after a transition or visible data update.
+ * @param page current LCD page, updated after a navigation key.
+ * @param selected currently highlighted menu item.
+ * @param receiver latest retained receiver state.
+ * @param sensor latest retained sensor state.
+ * @retval no return value.
+ */
+static void ui_draw_page(ui_page_t page, menu_item_t selected,
+                         const ui_receiver_state_t *receiver,
+                         const ui_sensor_state_t *sensor)
+{
+    switch (page) {
+        case UI_PAGE_HOME: home_display_draw(); break;
+        case UI_PAGE_MENU: menu_display_draw(selected); break;
+        case UI_PAGE_RECEIVER: ui_draw_receiver(receiver); break;
+        case UI_PAGE_SENSOR: ui_draw_sensor(sensor); break;
+    }
+}
+
+/** @brief Read the four active-low keys in one I2C transaction.
+ * @param key receives KEY0_PRES through KEY3_PRES, or zero if none is pressed.
+ * @retval ESP_OK on success; an ESP_ERR_* code on I2C failure.
+ * @note Returns the first pressed key in KEY0-to-KEY3 priority order; this is a raw sample.
+ */
+static esp_err_t ui_read_key(uint8_t *key)
+{
+    uint8_t ports[2];
+    esp_err_t err = xl9555_read_byte(ports, sizeof(ports));
+    if (err != ESP_OK) {
+        return err;
+    }
+    uint16_t ret = ports[1] << 8 | ports[0];
+    *key = (ret & KEY0_IO) == 0 ? KEY0_PRES :
+           (ret & KEY1_IO) == 0 ? KEY1_PRES :
+           (ret & KEY2_IO) == 0 ? KEY2_PRES :
+           (ret & KEY3_IO) == 0 ? KEY3_PRES : 0;
+    return ESP_OK;
+}
+
+/** @brief Debounce XL9555 key changes and post one event per press.
+ * @param arg FreeRTOS task argument (unused).
+ * @retval no return value.
+ * @note Reads the shared expander input only outside the GPIO ISR.
+ */
+static void ui_key_task(void *arg)
+{
+    (void)arg;
+    while (true) {
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+
+        uint8_t first = 0;
+        uint8_t second = 0;
+        if (ui_read_key(&first) != ESP_OK || first == 0) {
+            continue;
+        }
+        vTaskDelay(pdMS_TO_TICKS(UI_KEY_DEBOUNCE_MS));
+        if (ui_read_key(&second) != ESP_OK || second != first) {
+            continue;
+        }
+
+        ui_queue_event_t event = {
+            .type = UI_EVENT_KEY,
+            .value.key.code = second,
+        };
+        xQueueSendToFront(ui_queue, &event, portMAX_DELAY);
+
+        /* A held key is not repeated; also observe release if its edge was missed. */
+        unsigned released = 0;
+        while (released < 2) {
+            ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(UI_KEY_DEBOUNCE_MS));
+            uint8_t current = 0;
+            if (ui_read_key(&current) != ESP_OK) {
+                released = 0;
+                vTaskDelay(pdMS_TO_TICKS(100));
+                continue;
+            }
+            released = current == 0 ? released + 1 : 0;
+        }
+    }
+}
+
+/** @brief Handle a debounced key press and redraw after navigation or selection changes.
+ * @param key key code or key input value.
+ * @param page current LCD page, updated after a navigation key.
+ * @param selected currently highlighted menu item.
+ * @param receiver latest retained receiver state.
+ * @param sensor latest retained sensor state.
+ * @retval no return value.
+ */
+static void ui_handle_key(uint8_t key, ui_page_t *page,
+                          menu_item_t *selected, 
+                          const ui_receiver_state_t *receiver,
+                          const ui_sensor_state_t *sensor)
+{
+    if (*page == UI_PAGE_HOME) {
+        // 如果当前页面是home界面，任意按键都会进入MENU界面
+        *page = UI_PAGE_MENU;
+    } else if (*page == UI_PAGE_MENU) {
+        if (key == KEY3_PRES) {
+            *selected = (menu_item_t)((*selected + MENU_ITEM_COUNT - 1) % MENU_ITEM_COUNT);
+        } else if (key == KEY1_PRES) {
+            *selected = (menu_item_t)((*selected + 1) % MENU_ITEM_COUNT);
+        } else if (key == KEY0_PRES) {
+            *page = UI_PAGE_HOME;
+        } else if (key == KEY2_PRES) {
+            *page = *selected == MENU_ITEM_RECEIVER ? UI_PAGE_RECEIVER :
+                    *selected == MENU_ITEM_SENSOR ? UI_PAGE_SENSOR : UI_PAGE_HOME;
+        }
+    } else if (key == KEY0_PRES) {
+        *page = UI_PAGE_MENU;
+    } else {
+        return;
+    }
+    ui_draw_page(*page, *selected, receiver, sensor);
+}
+
+/** @brief Own LCD drawing, queued data and page transitions.
+ * @param arg FreeRTOS task argument (unused).
+ * @retval no return value.
+ * @note Debounced key events arrive from the separate key task.
+ */
+static void ui_display_task(void *arg)
+{
+    (void)arg;
+    /* 把image分区只读挂载 */
+    esp_err_t err = pic_process_init("images");
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "image partition unavailable; showing home text");
+    }
+
+    ui_page_t page = UI_PAGE_HOME;   /* 设置当前页面为HOME界面 */
+    menu_item_t selected = MENU_ITEM_RECEIVER;
+    ui_receiver_state_t receiver = {0};
+    ui_sensor_state_t sensor = {0};
+    ui_draw_page(page, selected, &receiver, &sensor); /* 把首页画出来 */
+
+    ui_queue_event_t event;
+    /* 进入界面任务的循环 */
+    while (true) {
+        if (xQueueReceive(ui_queue, &event, portMAX_DELAY) != pdPASS) {
+            continue;
+        }
+        if (event.type == UI_EVENT_KEY) {
+            BEEP_ONE_SHOT;
+            ui_handle_key(event.value.key.code, &page, &selected, &receiver, &sensor);
+            continue;
+        }
+        const ui_sensor_state_t previous_sensor = sensor;
+        ui_store_event(&receiver, &sensor, &event);
+        if (page == UI_PAGE_RECEIVER &&
+            event.type != UI_EVENT_AP3216C_DATA_UPDATED) {
+            ui_draw_receiver_event(&receiver, event.type);
+        } else if (page == UI_PAGE_SENSOR &&
+                   event.type == UI_EVENT_AP3216C_DATA_UPDATED) {
+            ui_draw_sensor_values(&sensor, &previous_sensor);
+        }
+    }
+}
+
+/** @brief Create the display queue, key interrupt task and LCD drawing task.
+ * @retval ESP_OK on success; an ESP_ERR_* code on failure.
+ */
+esp_err_t ui_display_start(void)
+{
+    if (ui_queue != NULL) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    ui_queue = xQueueCreate(UI_QUEUE_LENGTH, sizeof(ui_queue_event_t));
+    if (ui_queue == NULL) {
+        return ESP_ERR_NO_MEM;
+    }
+    esp_err_t err;
+    if (xTaskCreate(ui_key_task, "ui_key", 3072, NULL, 6,
+                    &ui_key_task_handle) != pdPASS) {
+        err = ESP_ERR_NO_MEM;
+        goto fail_queue;
+    }
+    err = xl9555_interrupt_register(ui_key_interrupt_callback, ui_key_task_handle);
+    if (err != ESP_OK) {
+        goto fail_key_task;
+    }
+    if (xTaskCreate(ui_display_task, "ui_display", 8192, NULL, 5, NULL) != pdPASS) {
+        err = ESP_ERR_NO_MEM;
+        goto fail_interrupt;
+    }
+    xTaskNotifyGive(ui_key_task_handle); /* Sample a key held before interrupt setup. */
+    return ESP_OK;
+
+fail_interrupt:
+    xl9555_interrupt_unregister();
+fail_key_task:
+    vTaskDelete(ui_key_task_handle);
+    ui_key_task_handle = NULL;
+fail_queue:
+    vQueueDelete(ui_queue);
+    ui_queue = NULL;
+    return err;
+}
