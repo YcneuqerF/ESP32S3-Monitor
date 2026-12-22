@@ -95,19 +95,7 @@ static const char *TAG = "UI_DISPLAY";
 static QueueHandle_t ui_queue;
 static TaskHandle_t ui_key_task_handle;
 
-/** @brief Wake the key task from the XL9555 interrupt callback.
- * @param arg key task handle registered with the XL9555 driver.
- * @retval no return value.
- */
-static void IRAM_ATTR ui_key_interrupt_callback(void *arg)
-{
-    TaskHandle_t key_task = (TaskHandle_t)arg;
-    BaseType_t higher_priority_woken = pdFALSE;
-    vTaskNotifyGiveFromISR(key_task, &higher_priority_woken);
-    if (higher_priority_woken == pdTRUE) {
-        portYIELD_FROM_ISR();
-    }
-}
+/* ---------- 事件队列与页面状态 ---------- */
 
 /** @brief Copy a producer's event into the display queue without blocking.
  * @param event display event to copy or process.
@@ -210,6 +198,8 @@ static void ui_store_event(ui_receiver_state_t *receiver, ui_sensor_state_t *sen
             break;
     }
 }
+
+/* ---------- 红外与 BLE 接收页面 ---------- */
 
 /** 
  * @brief Format the most recent BLE write as ASCII or hexadecimal.
@@ -344,6 +334,8 @@ static void ui_draw_receiver_event(const ui_receiver_state_t *state,
     }
 }
 
+/* ---------- AP3216C 传感器页面 ---------- */
+
 /** @brief Replace one sensor value without touching its label or other rows.
  * @param y top coordinate of the value row.
  * @param value raw sensor reading.
@@ -401,6 +393,8 @@ static void ui_draw_sensor(const ui_sensor_state_t *state)
     ui_draw_sensor_values(state, NULL);
     lcd_show_string(40, 211, 240, 16, 16, "K0 BACK TO MENU", GRAY);
 }
+
+/* ---------- OTA 页面与下载进度 ---------- */
 
 /* Only accept confirmation after the offer has actually been drawn. */
 static ota_phase_t displayed_ota_phase;
@@ -461,6 +455,8 @@ static void ui_draw_ota(void)
     displayed_ota_progress = snapshot.ota_update_progress;
 }
 
+/* ---------- 页面绘制分发 ---------- */
+
 /** @brief Draw the active page after a transition or visible data update.
  * @param page current LCD page, updated after a navigation key.
  * @param selected currently highlighted menu item.
@@ -478,6 +474,22 @@ static void ui_draw_page(ui_page_t page, menu_item_t selected,
         case UI_PAGE_MENU: menu_display_draw(selected); break;
         case UI_PAGE_RECEIVER: ui_draw_receiver(receiver); break;
         case UI_PAGE_SENSOR: ui_draw_sensor(sensor); break;
+    }
+}
+
+/* ---------- 按键中断、消抖与菜单导航 ---------- */
+
+/** @brief Wake the key task from the XL9555 interrupt callback.
+ * @param arg key task handle registered with the XL9555 driver.
+ * @retval no return value.
+ */
+static void IRAM_ATTR ui_key_interrupt_callback(void *arg)
+{
+    TaskHandle_t key_task = (TaskHandle_t)arg;
+    BaseType_t higher_priority_woken = pdFALSE;
+    vTaskNotifyGiveFromISR(key_task, &higher_priority_woken);
+    if (higher_priority_woken == pdTRUE) {
+        portYIELD_FROM_ISR();
     }
 }
 
@@ -592,6 +604,8 @@ static void ui_handle_key(uint8_t key, ui_page_t *page,
     }
     ui_draw_page(*page, *selected, receiver, sensor);
 }
+
+/* ---------- 显示任务与启动入口 ---------- */
 
 /** @brief Own LCD drawing, queued data and page transitions.
  * @param arg FreeRTOS task argument (unused).
