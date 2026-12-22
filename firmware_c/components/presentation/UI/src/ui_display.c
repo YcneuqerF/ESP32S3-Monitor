@@ -431,7 +431,11 @@ static void ui_draw_ota(void)
         break;
     case OTA_INSTALLING:
         snprintf(message, sizeof(message), "Installing update:");
-        hint = "Keep power connected";
+        hint = "K0 Back Be Sure to Keep power connected";
+        break;
+    case OTA_READY_TO_RESTART:
+        snprintf(message, sizeof(message), "Version %lu ready to start", snapshot.version);
+        hint = "K2 RESTART   K0 LATER";
         break;
     case OTA_UP_TO_DATE:
         snprintf(message, sizeof(message), "No newer version available, current version: %lu", snapshot.version);
@@ -588,10 +592,13 @@ static void ui_handle_key(uint8_t key, ui_page_t *page,
             }
         }
     } else if (*page == UI_PAGE_OTA) {
-        if (key == KEY0_PRES && displayed_ota_phase != OTA_INSTALLING) {
+        // if (key == KEY0_PRES && displayed_ota_phase != OTA_INSTALLING) {
+        if (key == KEY0_PRES) {
             *page = UI_PAGE_MENU;
         } else if (key == KEY2_PRES && displayed_ota_phase == OTA_AVAILABLE) {
             ota_service_confirm();
+        } else if (key == KEY2_PRES && displayed_ota_phase == OTA_READY_TO_RESTART) {
+            ota_service_restart();
         } else if (key == KEY2_PRES && displayed_ota_phase == OTA_FAILED) {
             ota_service_check();
         } else {

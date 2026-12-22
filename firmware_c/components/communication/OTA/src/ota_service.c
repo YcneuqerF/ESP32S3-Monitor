@@ -228,8 +228,9 @@ static esp_err_t ota_check_image(bool install)
                 ESP_LOGE(TAG, "OTA finish failed: %s", esp_err_to_name(err));
                 return err;
             }
-            ESP_LOGI(TAG, "OTA complete, restarting...");
-            esp_restart();
+            publish_status(OTA_READY_TO_RESTART, ser_ver, 100, ESP_OK);
+            ESP_LOGI(TAG, "Update ready; waiting for restart confirmation");
+            return ESP_OK;
         }
     }
 }
@@ -252,8 +253,13 @@ static void start_request(bool install)
 {
     portENTER_CRITICAL(&status_lock);
     bool busy = status.phase == OTA_CHECKING || status.phase == OTA_INSTALLING;
-    // 如果ota既不是checking也不是installing状态，则不允许继续进行
-    bool allowed = !busy && (!install || status.phase == OTA_AVAILABLE);
+    bool is_waiting_to_restart = status.phase == OTA_READY_TO_RESTART;
+    /**
+     * allowed 表示当前状态下，是否允许启动这一次的ota后台任务
+     * install -false:用户请求检查版本。只要没有正在检查、没有正在安装，也没有已下载等待重启的固件，allowed就是true
+     *         -true:用户请求确认安装。只有当前状态是OTA_AVAILABLE，也就是已检查到新版，allowed才是true
+     */
+    bool allowed = !busy && !is_waiting_to_restart && (!install || status.phase == OTA_AVAILABLE);
     if (allowed) {
         status.phase = install ? OTA_INSTALLING : OTA_CHECKING;
     }
@@ -272,6 +278,13 @@ void ota_service_check(void)
 void ota_service_confirm(void)
 {
     start_request(true);
+}
+
+void ota_service_restart(void)
+{
+    if (ota_service_status().phase == OTA_READY_TO_RESTART) {
+        esp_restart();
+    }
 }
 
  /**
