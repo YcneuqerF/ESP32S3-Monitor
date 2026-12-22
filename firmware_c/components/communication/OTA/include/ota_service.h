@@ -14,6 +14,7 @@ typedef enum {
 typedef struct {
     ota_phase_t phase;
     unsigned long version;
+    int ota_update_progress;
     esp_err_t error;
 } ota_status_t;
 

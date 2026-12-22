@@ -50,10 +50,15 @@ ota_status_t ota_service_status(void)
 /**
  * 写入OTA状态，有写有读，这里和读取的函数ota_service_status都加了锁
  */
-static void publish_status(ota_phase_t phase, unsigned long version, esp_err_t error)
+static void publish_status(ota_phase_t phase, unsigned long version, int progress, esp_err_t error)
 {
     portENTER_CRITICAL(&status_lock);
-    status = (ota_status_t){.phase = phase, .version = version, .error = error};
+    status = (ota_status_t){
+        .phase = phase, 
+        .version = version, 
+        .ota_update_progress = progress, 
+        .error = error
+    };
     portEXIT_CRITICAL(&status_lock);
 }
 
@@ -147,13 +152,16 @@ static esp_err_t ota_check_image(bool install)
             if (err == ESP_OK) {
                 offered_image = incoming;
                 publish_status(ser_ver > cur_ver ? OTA_AVAILABLE : OTA_UP_TO_DATE,
-                               ser_ver, ESP_OK);
+                               ser_ver, 0, ESP_OK);
             }
             return err;
         } else { // server的版本更高或者install请求为true时
             /*
             安装新版本前检查：
-            检查新读到的版本字符串和app_elf_sha256是否与offered_image一致
+            1. 版本字符串 和 2. app_elf_sha256 是否与offered_image一致
+            如果只是改了内容而没有改版本号就推到服务器上，可能让客户端错过更新，两次代码内容不一样，elf通常也会不一样
+            就是用来核对“按下确认时，服务器提供的还是不是刚才看到的那次构建
+
             同一个版本号但不同构建也可能被拒绝，以免安装用户确认之后才被替换的构建
             */ 
             if (memcmp(incoming.app_elf_sha256, offered_image.app_elf_sha256,
@@ -162,7 +170,7 @@ static esp_err_t ota_check_image(bool install)
                 ota_service_connection_abort(handle);
                 return ESP_ERR_INVALID_VERSION;
             }
-
+            
             /* 检查通过正式开始从服务器获取新版固件 */
             ESP_LOGI(TAG, "Attempting to download update from %s", http_config.url);
 
@@ -172,6 +180,11 @@ static esp_err_t ota_check_image(bool install)
             TickType_t last_log = xTaskGetTickCount();
             TickType_t last_increase_log = last_log;
             int last_got_bytes = esp_https_ota_get_image_len_read(handle);
+            const int total_size = esp_https_ota_get_image_size(handle);
+            if (total_size == -1){
+                ESP_LOGE(TAG, "failure or chunked encoding.");
+                // return ESP_ERR_HTTPS_OTA_IN_PROGRESS;
+            }
             do{
                 ota_progress_status = esp_https_ota_perform(handle);
                 if (ota_progress_status != ESP_ERR_HTTPS_OTA_IN_PROGRESS) break;
@@ -188,7 +201,15 @@ static esp_err_t ota_check_image(bool install)
                     return ESP_ERR_TIMEOUT;
                 }
                 if (now - last_log >= log_interval){
-                    ESP_LOGI(TAG, "Downloaded %d bytes", new_read_bytes);
+                    if (total_size > 0 && new_read_bytes >= 0){
+                        int percent = (int)((int64_t)new_read_bytes * 100 / total_size);
+                        // status.ota_update_progress = percent;
+                        publish_status(OTA_INSTALLING, ser_ver, percent, ESP_OK);
+                        ESP_LOGI(TAG, "current progress: %d%%", percent);
+                    }else if(total_size <= 0) {
+                        ESP_LOGW(TAG, "total size of incoming image unknown");
+                        publish_status(OTA_INSTALLING, ser_ver, 0, ESP_OK);
+                    }
                     last_log = now;
                 }
             }while(ota_progress_status ==  ESP_ERR_HTTPS_OTA_IN_PROGRESS);
@@ -222,7 +243,7 @@ static void ota_worker(void *arg)
     }
     if (err != ESP_OK) {
         ESP_LOGW(TAG, "OTA request failed: %s", esp_err_to_name(err));
-        publish_status(OTA_FAILED, 0, err);
+        publish_status(OTA_FAILED, 0, 0, err);
     }
     vTaskDelete(NULL);
 }
@@ -239,7 +260,7 @@ static void start_request(bool install)
     portEXIT_CRITICAL(&status_lock);
     if (allowed && xTaskCreate(ota_worker, "ota", 8192, (void *)(uintptr_t)install,
                                6, NULL) != pdPASS) {
-        publish_status(OTA_FAILED, 0, ESP_ERR_NO_MEM);
+        publish_status(OTA_FAILED, 0, 0, ESP_ERR_NO_MEM);
     }
 }
 

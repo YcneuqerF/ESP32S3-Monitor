@@ -67,7 +67,6 @@ static esp_err_t board_self_test(esp_err_t sensor_init_result)
     return ap3216c_read_data(&ir, &ps, &als);
 }
 
-
 /**
  * @brief 初始化板载外设和服务，并周期性翻转运行指示灯。
  * @retval 无。

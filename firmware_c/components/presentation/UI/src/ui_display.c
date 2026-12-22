@@ -404,6 +404,23 @@ static void ui_draw_sensor(const ui_sensor_state_t *state)
 
 /* Only accept confirmation after the offer has actually been drawn. */
 static ota_phase_t displayed_ota_phase;
+static int displayed_ota_progress;
+
+/**
+ * @brief 只更新安装提示右侧的百分比，并记录本次显示的值
+ */
+static void ui_draw_ota_progress(int progress)
+{
+    char text[5]; // "100%" + \0
+    if (progress >= 0 && progress <= 100){
+        snprintf(text, sizeof(text), "%3u%%", (unsigned)progress);
+    }else{
+        snprintf(text, sizeof(text), " -- ");
+    }
+    
+    lcd_show_string(176, 84, 32, 16, 16, text, BLACK);
+    displayed_ota_progress = progress;
+}
 
 static void ui_draw_ota(void)
 {
@@ -419,7 +436,7 @@ static void ui_draw_ota(void)
         hint = "K2 INSTALL   K0 CANCEL";
         break;
     case OTA_INSTALLING:
-        snprintf(message, sizeof(message), "Installing update...");
+        snprintf(message, sizeof(message), "Installing update:");
         hint = "Keep power connected";
         break;
     case OTA_UP_TO_DATE:
@@ -436,8 +453,12 @@ static void ui_draw_ota(void)
     lcd_clear(WHITE);
     LCD_SHOW_TITLE_ON_2P4("OTA UPDATE", DARKBLUE);
     lcd_show_string(24, 84, 280, 32, 16, message, BLACK);
+    if (snapshot.phase == OTA_INSTALLING){
+        ui_draw_ota_progress(snapshot.ota_update_progress);
+    }
     lcd_show_string(24, 184, 280, 24, 16, (char *)hint, DARKBLUE);
     displayed_ota_phase = snapshot.phase;
+    displayed_ota_progress = snapshot.ota_update_progress;
 }
 
 /** @brief Draw the active page after a transition or visible data update.
@@ -595,9 +616,22 @@ static void ui_display_task(void *arg)
     ui_queue_event_t event;
     /* 进入界面任务的循环 */
     while (true) {
-        if (page == UI_PAGE_OTA && ota_service_status().phase != displayed_ota_phase) {
-            ui_draw_ota();
+        ota_status_t snapshot = ota_service_status();
+        // if (page == UI_PAGE_OTA && 
+        //     (ota_service_status().phase != displayed_ota_phase || ota_service_status().ota_update_progress >= 0)) {
+        //     ui_draw_ota();
+        // }
+        if (page == UI_PAGE_OTA){
+            if (snapshot.phase != displayed_ota_phase){
+                // 阶段变化：重画整个OTA页面，记下实际画出的阶段和进度
+                ui_draw_ota();
+
+            }else if (snapshot.phase == displayed_ota_phase && snapshot.ota_update_progress != displayed_ota_progress){
+                // 只有进度变化：重画百分比所在的小区域，更新displayed_ota_progress
+                ui_draw_ota_progress(snapshot.ota_update_progress);
+            }
         }
+
         TickType_t wait = page == UI_PAGE_OTA ? pdMS_TO_TICKS(150) : portMAX_DELAY;
         if (xQueueReceive(ui_queue, &event, wait) != pdPASS) {
             continue;
