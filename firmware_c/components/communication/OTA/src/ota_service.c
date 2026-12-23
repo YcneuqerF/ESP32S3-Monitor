@@ -112,7 +112,8 @@ static esp_err_t ota_check_image(bool install)
         .url = "https://10.214.97.84:8070/firmware.bin",
         // .method = HTTP_METHOD_HEAD,
         .cert_pem = (const char *)server_cert_pem_start,
-        .timeout_ms = 10000
+        .timeout_ms = 10000,
+        .buffer_size = 4096
     };
     esp_https_ota_config_t ota_config = {
         .http_config = &http_config,
@@ -212,6 +213,7 @@ static esp_err_t ota_check_image(bool install)
                     }
                     last_log = now;
                 }
+                vTaskDelay(pdMS_TO_TICKS(1));
             }while(ota_progress_status ==  ESP_ERR_HTTPS_OTA_IN_PROGRESS);
             if (ota_progress_status != ESP_OK){
                 ESP_LOGE(TAG, "OTA download failed: %s", esp_err_to_name(ota_progress_status));
@@ -265,7 +267,7 @@ static void start_request(bool install)
     }
     portEXIT_CRITICAL(&status_lock);
     if (allowed && xTaskCreate(ota_worker, "ota", 8192, (void *)(uintptr_t)install,
-                               6, NULL) != pdPASS) {
+                               4, NULL) != pdPASS) {
         publish_status(OTA_FAILED, 0, 0, ESP_ERR_NO_MEM);
     }
 }
