@@ -55,7 +55,7 @@
 #define KEY2_PRES                   3                               /* KEY2按下 */
 #define KEY3_PRES                   4                               /* KEY3按下 */
 
-#define BEEP_ONE_SHOT Beep(80U)
+#define BEEP_ONE_SHOT Beep(40U)
 
 /* 函数声明 */
 
