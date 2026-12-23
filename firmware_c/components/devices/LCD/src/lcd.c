@@ -5,7 +5,10 @@
 
 #define SPI_LCD_TYPE    1           /* SPI接口屏幕类型（1：2.4寸SPILCD  0：1.3寸SPILCD） */  
 
-spi_device_handle_t MY_LCD_Handle;
+spi_device_handle_t lcd_handle;
+/**
+ * lcd_buf是内部RAM中的静态数组，满足DMA可访问性，所以lcd_write_data可以走DMA
+ */
 static uint8_t lcd_buf[LCD_BUF_SIZE];
 lcd_obj_t lcd_self;
 
@@ -17,7 +20,7 @@ lcd_obj_t lcd_self;
 static void lcd_write_cmd(const uint8_t cmd)
 {
     LCD_WR(0);
-    spi2_write_cmd(MY_LCD_Handle, cmd);
+    spi2_write_cmd(lcd_handle, cmd);
 }
 
 /**
@@ -29,7 +32,7 @@ static void lcd_write_cmd(const uint8_t cmd)
 void lcd_write_data(const uint8_t *data, int len)
 {
     LCD_WR(1);
-    spi2_write_data(MY_LCD_Handle, data, len);
+    spi2_write_data(lcd_handle, data, len);
 }
 
 /**
@@ -43,7 +46,7 @@ static void lcd_write_data16(uint16_t data)
     dataBuf[0] = data >> 8;
     dataBuf[1] = data & 0xFF;
     LCD_WR(1);
-    spi2_write_data(MY_LCD_Handle, dataBuf,2);
+    spi2_write_data(lcd_handle, dataBuf,2);
 }
 
 /**
@@ -75,7 +78,7 @@ void lcd_set_window(uint16_t xstar, uint16_t ystar,uint16_t xend,uint16_t yend)
 }   
 
 /**
- * @brief Lcd clear.
+ * @brief Lcd clear. 已实现分块发送
  * @param color RGB565 drawing color.
  * @retval no return value.
  */
@@ -112,23 +115,56 @@ void lcd_clear(uint16_t color)
  */
 void lcd_fill(uint16_t sx, uint16_t sy, uint16_t ex, uint16_t ey, uint16_t color)
 {
-    uint16_t i;
-    uint16_t j;
-    uint16_t width;
-    uint16_t height;
+    // uint16_t i;
+    // uint16_t j;
+    // uint16_t width;
+    // uint16_t height;
+
+    // width = ex - sx + 1;
+    // height = ey - sy + 1;
+    // lcd_set_window(sx, sy, ex, ey);
+
+    // for (i = 0; i < height; i++)
+    // {
+    //     for (j = 0; j < width; j++)
+    //     {
+    //         lcd_write_data16(color);  // 每像素一次 SPI 事务
+    //     }
+    // }
+    // lcd_set_window(sx, sy, ex, ey); // 多余的一次
+    // 上面这个逐像素写的，如果是整个屏幕，每次lcd_fill要320*240 = 76800次2字节的spi事务
+
+    // 下面这个是15360字节x10次事务
+
+    uint16_t width, height, rows_per_chunk, chunk_rows, pixels, i;
+    if (ex < sx || ey < sy) return;
 
     width = ex - sx + 1;
     height = ey - sy + 1;
     lcd_set_window(sx, sy, ex, ey);
 
-    for (i = 0; i < height; i++)
-    {
-        for (j = 0; j < width; j++)
-        {
-            lcd_write_data16(color);
-        }
+    /* 一次最多能发多少行：LCD_BUF_SIZE/ (每行字节数) */
+    rows_per_chunk = LCD_BUF_SIZE / (width * 2U);
+    if (rows_per_chunk == 0){
+        rows_per_chunk = 1;
     }
-    lcd_set_window(sx, sy, ex, ey);
+    if (rows_per_chunk > height){ // 行数超过要发区域的高度时
+        rows_per_chunk = height;
+    }
+
+    /* 先把缓冲区填满同一种颜色 */
+    pixels = (uint16_t)(rows_per_chunk * width);
+    for (i = 0; i < pixels; i++){
+        lcd_buf[i * 2] = (uint8_t)(color >> 8);
+        lcd_buf[i * 2 + 1] = (uint8_t)(color & 0xFF);
+    }
+
+    /* 按块写入，最后一块按剩余行数发送 */
+    while(height > 0){
+        chunk_rows = (height < rows_per_chunk) ? height : rows_per_chunk;
+        lcd_write_data(lcd_buf, (int)(chunk_rows * width * 2U));
+        height -= chunk_rows;
+    }
 }
 
 /**
@@ -288,73 +324,73 @@ void lcd_draw_pixel(uint16_t x, uint16_t y, uint16_t color)
  * @param color [in] RGB565 颜色。
  * @retval 无。
  */
-static void lcd_draw_line(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, uint16_t color)
-{
-    uint16_t t; 
-    int xerr = 0, yerr = 0, delta_x, delta_y, distance; 
+// static void lcd_draw_line(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, uint16_t color)
+// {
+//     uint16_t t; 
+//     int xerr = 0, yerr = 0, delta_x, delta_y, distance; 
     
-    int incx, incy, urow, ucol; 
+//     int incx, incy, urow, ucol; 
 
-    delta_x = x2 - x1;                      /* 计算坐标增量 */
-    delta_y = y2 - y1; 
-    urow = x1; 
-    ucol = y1; 
+//     delta_x = x2 - x1;                      /* 计算坐标增量 */
+//     delta_y = y2 - y1; 
+//     urow = x1; 
+//     ucol = y1; 
     
-    if (delta_x > 0)
-    {
-        incx = 1;                           /* 设置单步方向 */
-    }
-    else if (delta_x == 0)
-    {
-        incx = 0;                           /* 垂直线 */
-    }
-    else
-    {
-        incx =-1;
-        delta_x =-delta_x;
-    } 
-    if(delta_y > 0)
-    {
-        incy = 1; 
-    }
-    else if(delta_y == 0)
-    {
-        incy = 0;                           /* 水平线 */
-    }
-    else
-    {
-        incy =-1;
-        delta_y=-delta_y;
-    } 
+//     if (delta_x > 0)
+//     {
+//         incx = 1;                           /* 设置单步方向 */
+//     }
+//     else if (delta_x == 0)
+//     {
+//         incx = 0;                           /* 垂直线 */
+//     }
+//     else
+//     {
+//         incx =-1;
+//         delta_x =-delta_x;
+//     } 
+//     if(delta_y > 0)
+//     {
+//         incy = 1; 
+//     }
+//     else if(delta_y == 0)
+//     {
+//         incy = 0;                           /* 水平线 */
+//     }
+//     else
+//     {
+//         incy =-1;
+//         delta_y=-delta_y;
+//     } 
     
-    if( delta_x>delta_y)
-    {
-        distance = delta_x;                 /* 选取基本增量坐标轴 */
-    }
-    else
-    {
-        distance = delta_y; 
-    }
+//     if( delta_x>delta_y)
+//     {
+//         distance = delta_x;                 /* 选取基本增量坐标轴 */
+//     }
+//     else
+//     {
+//         distance = delta_y; 
+//     }
     
-    for (t = 0;t <= distance + 1;t++ )      /* 画线输出 */
-    {
-        lcd_draw_pixel(urow,ucol,color);    /* 画点 */ 
-        xerr += delta_x ; 
-        yerr += delta_y ; 
+//     for (t = 0;t <= distance + 1;t++ )      /* 画线输出 */
+//     {
+//         lcd_draw_pixel(urow,ucol,color);    /* 画点 */ 
+//         xerr += delta_x ; 
+//         yerr += delta_y ; 
         
-        if(xerr>distance)
-        { 
-            xerr -= distance; 
-            urow += incx; 
-        } 
+//         if(xerr>distance)
+//         { 
+//             xerr -= distance; 
+//             urow += incx; 
+//         } 
         
-        if (yerr > distance)
-        { 
-            yerr -= distance; 
-            ucol += incy; 
-        } 
-    } 
-}
+//         if (yerr > distance)
+//         { 
+//             yerr -= distance; 
+//             ucol += incy; 
+//         } 
+//     } 
+// }
 
 /**
  * @brief Lcd draw hline.
@@ -382,10 +418,11 @@ void lcd_draw_hline(uint16_t x, uint16_t y, uint16_t len, uint16_t color)
  */
 void lcd_draw_rectangle(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1,uint16_t color)
 {
-    lcd_draw_line(x0, y0, x1, y0,color);
-    lcd_draw_line(x0, y0, x0, y1,color);
-    lcd_draw_line(x0, y1, x1, y1,color);
-    lcd_draw_line(x1, y0, x1, y1,color);
+    if (x0 > x1 || y0 > y1) return;
+    lcd_fill(x0, y0, x1, y0,color);    // 上边
+    lcd_fill(x0, y0, x0, y1,color);    // 左边
+    lcd_fill(x0, y1, x1, y1,color);    // 下边
+    lcd_fill(x1, y0, x1, y1,color);    // 右边
 }
 
 /* 圆心位于 (radius, radius)，返回当前扫描行的左边缘横坐标。 */
@@ -513,101 +550,105 @@ void lcd_show_char(uint16_t x, uint16_t y, uint8_t chr, uint8_t size, uint8_t mo
     uint8_t temp = 0,t1 = 0, t = 0;
     uint8_t *pfont = 0;
     uint8_t csize = 0;                                      /* 得到字体一个字符对应点阵集所占的字节数 */
-    uint16_t colortemp = 0;
     uint8_t sta = 0;
+    uint16_t pixel = 0;
+    uint16_t colortemp = 0;
 
     csize = (size / 8 + ((size % 8) ? 1 : 0)) * (size / 2); /* 得到字体一个字符对应点阵集所占的字节数 */
     chr = chr - ' ';                                        /* 得到偏移后的值（ASCII字库是从空格开始取模，所以-' '就是对应字符的字库） */
 
-    if ((x > (lcd_self.width - size / 2)) || (y > (lcd_self.height - size)))
-    {
+    if ((x > (lcd_self.width - size / 2)) || (y > (lcd_self.height - size))){
         return;
     }
-
-    lcd_set_window(x, y, x + size / 2 - 1, y + size - 1);   /* (x,y,x+8-1,y+16-1) */
-
+    
     switch (size)
     {
         case 12:
             pfont = (uint8_t *)asc2_1206[chr];              /* 调用1206字体 */
             sta = 6;
-            break;
-
+        break;
+        
         case 16:
             pfont = (uint8_t *)asc2_1608[chr];              /* 调用1608字体 */
             sta = 8;
-            break;
-
+        break;
+        
         case 24:
             pfont = (uint8_t *)asc2_2412[chr];              /* 调用2412字体 */
-            break;
-
+        break;
+        
         case 32:
             pfont = (uint8_t *)asc2_3216[chr];              /* 调用3216字体 */
             sta = 8;
-            break;
-
+        break;
+        
         default:
             return ;
     }
-
-    if (size != 24)
-    {
-        csize = (size / 8 + ((size % 8) ? 1 : 0)) * (size / 2);
-        
-        for (t = 0; t < csize; t++)
+    /* mode != 0，叠加模式，保持原来的逐像素逻辑不变 */
+    if (mode != 0){
+        lcd_set_window(x, y, x + size / 2 - 1, y + size - 1);   /* (x,y,x+8-1,y+16-1) */
+        if (size != 24)
         {
-            temp = pfont[t];                                /* 获取字符的点阵数据 */
-
-            for (t1 = 0; t1 < sta; t1++)
-            {
-                if (temp & 0x80)
-                {
-                    colortemp = color;
+            
+            for (t = 0; t < csize; t++){
+                temp = pfont[t];                                /* 获取字符的点阵数据 */
+    
+                for (t1 = 0; t1 < sta; t1++){
+                    if (temp & 0x80){
+                        colortemp = color;
+                    }
+                    lcd_write_data16(colortemp);
+                    temp <<= 1;
                 }
-                else if (mode == 0)                     /* 无效点,不显示 */
+            }
+        }else{
+            csize = (size * 16) / 8;
+            for (t = 0; t < csize; t++){
+                temp = asc2_2412[chr][t];
+                sta = (t % 2 == 0) ? 8 : 4;
+    
+                for (t1 = 0; t1 < sta; t1++)
                 {
-                    colortemp = 0xFFFF;
+                    if(temp & 0x80)
+                    {
+                        colortemp = color;
+                    }
+                    lcd_write_data16(colortemp);
+                    temp <<= 1;
                 }
-
-                lcd_write_data16(colortemp);
+            }
+        }
+        return;
+    }
+    /* mode == 0:现在lcd_buf中拼出整个字符（最大32x16=512像素），占用1024字节 */
+    if (size != 24){
+        for (t = 0; t < csize; t++){
+            temp = pfont[t];
+            for (t1 = 0; t1 < sta; t1++){
+                colortemp = (temp & 0x80) ? color : 0xFFFF;
+                lcd_buf[pixel * 2] = (uint8_t)(colortemp >> 8);
+                lcd_buf[pixel * 2 +1] = (uint8_t)(colortemp & 0xFF);
+                pixel++;
                 temp <<= 1;
             }
         }
-    }
-    else
-    {
+    }else{
         csize = (size * 16) / 8;
-        
-        for (t = 0; t < csize; t++)
-        {
+        for (t = 0; t < csize; t++){
             temp = asc2_2412[chr][t];
-
-            if (t % 2 == 0)
-            {
-                sta = 8;
-            }
-            else
-            {
-                sta = 4;
-            }
-
-            for (t1 = 0; t1 < sta; t1++)
-            {
-                if(temp & 0x80)
-                {
-                    colortemp = color;
-                }
-                else if (mode == 0)                         /* 无效点,不显示 */
-                {
-                    colortemp = 0xFFFF;
-                }
-
-                lcd_write_data16(colortemp);
-                temp <<= 1;
+            sta = (t % 2 == 0) ? 8 : 4;
+            for (t1 = 0; t1 < sta; t1++){
+                colortemp = (temp & 0x80) ? color : 0xFFFF;
+                lcd_buf[pixel * 2] = (uint8_t)(colortemp >> 8);
+                lcd_buf[pixel * 2 +1] = (uint8_t)(colortemp & 0xFF);
+                pixel++;
+                temp <<= 1;                                
             }
         }
     }
+    lcd_set_window(x, y, x + size/2 - 1, y + size -1);
+    lcd_write_data(lcd_buf, (int)(pixel * 2));
 }
 
 /**
@@ -778,7 +819,7 @@ void lcd_init(void)
         .spics_io_num = lcd_self.cs,                                /* SPI设备引脚 */
         .queue_size = 7,                                            /* 事务队列尺寸 7个 */
     };
-    ret = spi_bus_add_device(SPI2_HOST, &devcfg, &MY_LCD_Handle);
+    ret = spi_bus_add_device(SPI2_HOST, &devcfg, &lcd_handle);
     ESP_ERROR_CHECK(ret);
 
     // 这里是推挽输出，GPIO会主动驱动高、低电平。内部上拉和下拉都是弱电阻（阻值大，电流小，功耗低，驱动能力弱）

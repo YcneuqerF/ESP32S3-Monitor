@@ -15,6 +15,8 @@
 #define LCD_NUM_DC      GPIO_NUM_40     /* LCD_DC 拉低是发命令，拉高是发数据 */
 #define LCD_NUM_CS      GPIO_NUM_21
 
+
+
 /* IO操作 */
 #define LCD_WR(x)       do{ x ? \
                             (gpio_set_level(LCD_NUM_DC, 1)):    \
