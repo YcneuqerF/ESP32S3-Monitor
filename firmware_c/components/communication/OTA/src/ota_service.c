@@ -241,13 +241,18 @@ static void ota_worker(void *arg)
 {
     bool install = (uintptr_t)arg != 0;
     esp_err_t err = ESP_ERR_TIMEOUT;
-    if (wifi_service_wait_ota_ready(30000)) {
+    if (!wifi_service_is_connected()){
+        ESP_LOGI(TAG, "Waiting WIFI connection to continue OTA");
+    }else{
+        if (wifi_service_wait_ota_ready(30000)) {
         err = ota_check_image(install);
     }
-    if (err != ESP_OK) {
-        ESP_LOGW(TAG, "OTA request failed: %s", esp_err_to_name(err));
-        publish_status(OTA_FAILED, 0, 0, err);
+        if (err != ESP_OK) {
+            ESP_LOGW(TAG, "OTA request failed: %s", esp_err_to_name(err));
+            publish_status(OTA_FAILED, 0, 0, err);
+        }
     }
+
     vTaskDelete(NULL);
 }
 
@@ -319,7 +324,7 @@ esp_err_t ota_service_self_check(ota_diagnostic_fn_t diagnostic, esp_err_t init_
         return ESP_ERR_INVALID_STATE;
     }
     esp_err_t diagnostic_err = diagnostic(init_result);
-    if (diagnostic_err != ESP_OK){
+    if (diagnostic_err != ESP_OK){ 
         ESP_LOGE(TAG, "Self-test failed: %s, starting rollback", esp_err_to_name(diagnostic_err));
         return esp_ota_mark_app_invalid_rollback_and_reboot();
     }

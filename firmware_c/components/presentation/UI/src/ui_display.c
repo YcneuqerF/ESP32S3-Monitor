@@ -12,6 +12,7 @@
 #include "menu_display.h"
 #include "ota_service.h"
 #include "pic_process.h"
+#include "wifi_service.h"
 #include "xl9555.h"
 
 #define UI_QUEUE_LENGTH 16
@@ -30,6 +31,14 @@
 #define UI_SENSOR_PS_Y 104
 #define UI_SENSOR_IR_Y 138
 #define UI_SENSOR_VALUE_WIDTH (6U * (UI_ROW_HEIGHT / 2U))
+
+#define UI_WIFI_LIST_X        8U
+#define UI_WIFI_LIST_Y        40U
+#define UI_WIFI_ROW_STEP      15U
+#define UI_WIFI_FONT_SIZE     12U
+#define UI_WIFI_STATUS_Y      220U
+#define UI_WIFI_STATUS_SIZE   16U
+
 
 /** @brief A queue entry owns its event data after the sender returns. */
 typedef struct {
@@ -68,6 +77,7 @@ typedef enum {
     UI_PAGE_MENU,
     UI_PAGE_RECEIVER,
     UI_PAGE_SENSOR,
+    UI_PAGE_WIFI,
     UI_PAGE_OTA,
 } ui_page_t;
 
@@ -90,6 +100,17 @@ typedef struct {
     uint16_t als;
     bool valid;
 } ui_sensor_state_t;
+
+typedef struct {
+    wifi_ap_record_t aps[DEFAULT_SCAN_LIST_SIZE];
+    uint16_t count;
+    bool scanning;      /* 正在扫描，等待 UI_EVENT_WIFI_SCAN_DONE/FAILED */
+    bool scan_failed;   /* 最近一次扫描失败 */
+    bool has_result;    /* 已至少完成过一次扫描 */
+} ui_wifi_state_t;
+
+/* 扫描结果约1.2KB，放到静态区去，避免占用ui_display任务栈 */
+static ui_wifi_state_t wifi_state;
 
 static const char *TAG = "UI_DISPLAY";
 static QueueHandle_t ui_queue;
@@ -149,6 +170,10 @@ bool ui_post(const ui_event_t *event)
             }
             queued.value.key.code = event->value.key.code;
             break;
+        /* 无负载事件：AP列表由UI收到事件后调用wifi_service_scan_snapshot() 拉取 */
+        case UI_EVENT_WIFI_SCAN_DONE:
+        case UI_EVENT_WIFI_SCAN_FAILED:
+            break;
         default:
             return false;
     }
@@ -195,6 +220,12 @@ static void ui_store_event(ui_receiver_state_t *receiver, ui_sensor_state_t *sen
             sensor->valid = true;
             break;
         case UI_EVENT_KEY:
+            break;
+        /* 无负载事件：扫描结果由 UI 收到通知后调用 wifi_service_scan_snapshot() 拉取 */
+        case UI_EVENT_WIFI_SCAN_DONE:
+        case UI_EVENT_WIFI_SCAN_FAILED:
+            break;        
+        default:
             break;
     }
 }
@@ -394,6 +425,86 @@ static void ui_draw_sensor(const ui_sensor_state_t *state)
     lcd_show_string(40, 211, 240, 16, 16, "K0 BACK TO MENU", GRAY);
 }
 
+/* ---------- WIFI 扫描与连接 ---------- */
+
+/**
+ * @brief 触发一次后台扫描并把UI状态设置为scanning
+ * 
+ */
+static void ui_wifi_begin_scan(ui_wifi_state_t *state)
+{
+    if (state->scanning){
+        return;
+    }
+    state->scanning = true;
+    state->scan_failed = false;
+    esp_err_t err = wifi_service_scan_start();
+    if (err != ESP_OK){
+        state->scanning = false;
+        state->scan_failed = true;
+        ESP_LOGW(TAG, "wifi scan start failed with: %s", esp_err_to_name(err));
+    }
+}
+
+/**
+ * @brief 绘制wifi页面，按RSSI从强到弱列出扫描结果，结果个数为 DEFAULT_SCAN_LIST_SIZE
+ */
+static void ui_draw_wifi(const ui_wifi_state_t *state)
+{
+    char line[48];
+    const char *hint;
+
+    lcd_clear(WHITE);
+    LCD_SHOW_TITLE_ON_2P4("WIFI SETTING", DARKBLUE);
+    lcd_fill(24,36,295,37, LGRAY);
+    /**
+     * 用户首次进来wifi页面，自动开始扫描，后续可以改成
+     * 用户如果不是第一次进来，加载上一次的ap_info，如果用户要求重新扫描，则开始重新扫描
+     */
+    
+    
+    for (int i = 0; (i < state->count)&&(i < DEFAULT_SCAN_LIST_SIZE); ++i){
+        char ssid[23];
+        size_t len = 0;
+        /* 字符库只有ASCII，把非可打印字节替换成'?'，并保证字符串以'\0'结尾 */
+        for(size_t j = 0; j < sizeof(ssid) - 1 && state->aps[i].ssid[j] != '\0'; ++j){
+            uint8_t c = state->aps[i].ssid[j];
+            ssid[len++] = (c >= 0x20 && c<= 0x7E) ? (char)c : '?';
+        }
+        ssid[len] = '\0';
+        if (len == 0){
+            snprintf(ssid, sizeof(ssid), "(hidden)");
+        }
+        snprintf(line, sizeof(line), "%-22.22s %4d dBm", ssid, (int)state->aps[i].rssi);
+        lcd_show_string(UI_WIFI_LIST_X,
+                        (uint16_t)(UI_WIFI_LIST_Y + i * UI_WIFI_ROW_STEP),
+                        (uint16_t)(lcd_self.width - 2U * UI_WIFI_LIST_X),
+                        UI_WIFI_FONT_SIZE, 
+                        UI_WIFI_FONT_SIZE, 
+                        line, 
+                        BLACK);                
+    }
+    if (state->count == 0 && !state->scanning){
+        lcd_show_string(40, 110, 240, 16, 16, 
+                        (char *)(state->scan_failed ? "Scan Failed" : "No AP found"),
+                        state->scan_failed ? RED : BLACK);
+    }
+
+    if (state->scanning) {
+        hint = "Scanning...           K0 BACK";
+    } else if (state->scan_failed) {
+        hint = "Scan failed  K2 RETRY  K0 BACK";
+    } else {
+        hint = "K2 RESCAN  K0 BACK";
+    }
+    lcd_show_string(8, UI_WIFI_STATUS_Y, 304, UI_WIFI_STATUS_SIZE,
+                    UI_WIFI_STATUS_SIZE, (char *)hint, GRAY);
+
+}
+
+
+
+
 /* ---------- OTA 页面与下载进度 ---------- */
 
 /* Only accept confirmation after the offer has actually been drawn. */
@@ -474,6 +585,7 @@ static void ui_draw_page(ui_page_t page, menu_item_t selected,
 {
     switch (page) {
         case UI_PAGE_OTA: ui_draw_ota(); break;
+        case UI_PAGE_WIFI: ui_draw_wifi(&wifi_state); break;
         case UI_PAGE_HOME: home_display_draw(); break;
         case UI_PAGE_MENU: menu_display_draw(selected); break;
         case UI_PAGE_RECEIVER: ui_draw_receiver(receiver); break;
@@ -576,23 +688,46 @@ static void ui_handle_key(uint8_t key, ui_page_t *page,
         // 如果当前页面是home界面，任意按键都会进入MENU界面
         *page = UI_PAGE_MENU;
     } else if (*page == UI_PAGE_MENU) {
-        if (key == KEY3_PRES) {
-            *selected = (menu_item_t)((*selected + MENU_ITEM_COUNT - 1) % MENU_ITEM_COUNT);
-        } else if (key == KEY1_PRES) {
-            *selected = (menu_item_t)((*selected + 1) % MENU_ITEM_COUNT);
-        } else if (key == KEY0_PRES) {
+        if (key == KEY3_PRES || key == KEY1_PRES){
+            const menu_item_t previous = *selected;
+            if (key == KEY3_PRES){
+                *selected = (menu_item_t)((*selected + MENU_ITEM_COUNT - 1) % MENU_ITEM_COUNT);
+            }else{
+                *selected = (menu_item_t)((*selected + 1) % MENU_ITEM_COUNT);
+            }
+            /* 上下移动只更新旧、新两个选中项，不需要整个菜单页面重新画 */
+            menu_display_update_selection(previous, *selected);
+            return;
+        }
+        if (key == KEY0_PRES){
             *page = UI_PAGE_HOME;
-        } else if (key == KEY2_PRES) {
-            if (*selected == MENU_ITEM_OTA) {
+        }else if (key == KEY2_PRES){
+            if (*selected == MENU_ITEM_OTA){
                 ota_service_check();
                 *page = UI_PAGE_OTA;
-            } else {
+            }else if (*selected == MENU_ITEM_WIFI){
+                /* 上电后首次进入WIFI页面自动扫描；之后进入直接显示上一次的结果，按K2重新扫描 */
+                if(!wifi_state.scanning && !wifi_state.has_result){
+                    ui_wifi_begin_scan(&wifi_state);
+                }
+                *page = UI_PAGE_WIFI;
+            }else{
                 *page = *selected == MENU_ITEM_RECEIVER ? UI_PAGE_RECEIVER :
                     *selected == MENU_ITEM_SENSOR ? UI_PAGE_SENSOR : UI_PAGE_HOME;
             }
+        }else{
+            return;
         }
-    } else if (*page == UI_PAGE_OTA) {
-        // if (key == KEY0_PRES && displayed_ota_phase != OTA_INSTALLING) {
+
+    }else if (*page == UI_PAGE_WIFI){
+        if (key == KEY0_PRES){
+            *page = UI_PAGE_MENU;
+        }else if (key == KEY2_PRES){
+            ui_wifi_begin_scan(&wifi_state);
+        }else{
+            return;
+        }
+    }else if (*page == UI_PAGE_OTA) {
         if (key == KEY0_PRES) {
             *page = UI_PAGE_MENU;
         } else if (key == KEY2_PRES && displayed_ota_phase == OTA_AVAILABLE) {
@@ -662,6 +797,26 @@ static void ui_display_task(void *arg)
             ui_handle_key(event.value.key.code, &page, &selected, &receiver, &sensor);
             continue;
         }
+        if (event.type == UI_EVENT_WIFI_SCAN_DONE){
+            wifi_state.count = (uint16_t)wifi_service_scan_snapshot(wifi_state.aps, DEFAULT_SCAN_LIST_SIZE);
+            wifi_state.scanning = false;
+            wifi_state.scan_failed = false;
+            wifi_state.has_result = true;
+            if (page == UI_PAGE_WIFI){
+                ui_draw_wifi(&wifi_state);
+            }
+            continue;
+        }
+        if (event.type == UI_EVENT_WIFI_SCAN_FAILED){
+            wifi_state.scanning = false;
+            wifi_state.scan_failed = true;
+            wifi_state.has_result = false;
+            if (page == UI_PAGE_WIFI){
+                ui_draw_wifi(&wifi_state);
+            }
+            continue;
+        }
+
         const ui_sensor_state_t previous_sensor = sensor;
         ui_store_event(&receiver, &sensor, &event);
         if (page == UI_PAGE_RECEIVER &&

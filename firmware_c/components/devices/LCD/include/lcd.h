@@ -124,6 +124,9 @@ typedef struct
 extern lcd_obj_t lcd_self;
 // extern uint8_t lcd_buf[LCD_TOTAL_BUF_SIZE];
 
+/* 整个屏幕要加载的字节数，如果是2.4寸，那就是320 * 240 * 2 = 153600 */
+#define SCREEN_TOTAL_BYTES lcd_self.width * lcd_self.height * 2U
+
 /* 函数声明 */
 
 /**
@@ -167,6 +170,21 @@ void lcd_fill(uint16_t sx, uint16_t sy, uint16_t ex, uint16_t ey, uint16_t color
 
 // void lcd_display_dir(uint8_t dir); /* lcd.c 内部使用 */
 // void lcd_hard_reset(void); /* lcd.c 内部使用 */
+/**
+ * @brief       开启或关闭内存帧缓冲绘制模式
+ * @param       buffer [in] 大小为 lcd_self.width * lcd_self.height * 2 字节的 RGB565 缓冲区；
+ *                         传 NULL 恢复直接写 LCD
+ * @retval      无
+ * @note        开启后 lcd_set_window/lcd_write_data 等绘制接口只写入该缓冲区，不产生 SPI 传输
+ */
+void lcd_framebuffer_set(uint8_t *buffer);
+/**
+ * @brief       将整屏 RGB565 帧缓冲分块发送到 LCD
+ * @param       buffer [in] 帧缓冲首地址
+ * @retval      无
+ */
+void lcd_framebuffer_flush(const uint8_t *buffer);
+
 /**
  * @brief       显示len个数字
  * @param       x,y : 起始坐标
@@ -259,13 +277,11 @@ void lcd_show_char(uint16_t x, uint16_t y, uint8_t chr, uint8_t size, uint8_t mo
 
 /**
  * @brief       打开LCD
- * @param       self_in：SPI控制块
  * @retval      mp_const_none：初始化成功
  */
 void lcd_on(void);
 /**
  * @brief       关闭LCD
- * @param       self_in：SPI控制块
  * @retval      mp_const_none：初始化成功
  */
 void lcd_off(void);

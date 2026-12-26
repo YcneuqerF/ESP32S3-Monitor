@@ -12,6 +12,11 @@ spi_device_handle_t lcd_handle;
 static uint8_t lcd_buf[LCD_BUF_SIZE];
 lcd_obj_t lcd_self;
 
+/* 非NULL时绘制写入该RGB565内存缓冲区，而不是通过SPI直接写LCD */
+static uint8_t *lcd_fb;
+static uint16_t lcd_fb_x0, lcd_fb_y0, lcd_fb_x1, lcd_fb_y1;
+static uint16_t lcd_fb_x, lcd_fb_y; 
+
 /**
  * @brief 以轮询方式向 LCD 发送命令字节。
  * @param cmd [in] 传输的 8 位命令。
@@ -19,8 +24,32 @@ lcd_obj_t lcd_self;
  */
 static void lcd_write_cmd(const uint8_t cmd)
 {
+    if (lcd_fb != NULL) return;
     LCD_WR(0);
     spi2_write_cmd(lcd_handle, cmd);
+}
+
+/**
+ * @brief 把按 LCD 字节序排列的 RGB565 数据写入内存帧缓冲的当前窗口。
+ * @param data [in] RGB565 数据，高字节在前。
+ * @param len [in] 字节数。
+ * @retval 无。
+ */
+static void lcd_fb_write_pixels(const uint8_t *data, int len)
+{
+    int i;
+    for (i = 0; i + 1 < len; i += 2){
+        size_t offset = ((size_t)lcd_fb_y * lcd_self.width + lcd_fb_x) * 2U;
+        lcd_fb[offset] = data[i];
+        lcd_fb[offset + 1] = data[i + 1];
+
+        if (++lcd_fb_x > lcd_fb_x1){
+            lcd_fb_x = lcd_fb_x0;
+            if(++lcd_fb_y > lcd_fb_y1){
+                lcd_fb_y = lcd_fb_y0;
+            }
+        }
+    }
 }
 
 /**
@@ -28,9 +57,14 @@ static void lcd_write_cmd(const uint8_t cmd)
  * @param data source bytes to write to LCD.
  * @param len buffer length in bytes.
  * @retval no return value.
+ * @note 非NULL模式下，数据会先写入缓冲区而不是直接写lcd
  */
 void lcd_write_data(const uint8_t *data, int len)
 {
+    if(lcd_fb != NULL){
+        lcd_fb_write_pixels(data, len);
+        return;
+    }
     LCD_WR(1);
     spi2_write_data(lcd_handle, data, len);
 }
@@ -45,6 +79,10 @@ static void lcd_write_data16(uint16_t data)
     uint8_t dataBuf[2] = {0,0};
     dataBuf[0] = data >> 8;
     dataBuf[1] = data & 0xFF;
+    if(lcd_fb != NULL){
+        lcd_fb_write_pixels(dataBuf, 2);
+        return;
+    }
     LCD_WR(1);
     spi2_write_data(lcd_handle, dataBuf,2);
 }
@@ -56,9 +94,22 @@ static void lcd_write_data16(uint16_t data)
  * @param xend ending horizontal coordinate.
  * @param yend ending vertical coordinate.
  * @retval no return value.
+ * @note 非NULL模式下，数据会先写入缓冲区而不是直接写lcd
  */
 void lcd_set_window(uint16_t xstar, uint16_t ystar,uint16_t xend,uint16_t yend)
 {	
+    if (lcd_fb != NULL){
+        if (xstar >= lcd_self.width) xstar = lcd_self.width - 1;
+        if (xend >= lcd_self.width) xend = lcd_self.width - 1;
+        if (ystar >= lcd_self.height) ystar = lcd_self.height - 1;
+        if (yend >= lcd_self.height) yend = lcd_self.height - 1;
+        lcd_fb_x0 = lcd_fb_x = xstar;
+        lcd_fb_y0 = lcd_fb_y = ystar;
+        lcd_fb_x1 = xend;
+        lcd_fb_y1 = yend;
+        return;
+    }
+
     uint8_t databuf[4] = {0,0,0,0};
     databuf[0] = xstar >> 8;
     databuf[1] = 0xFF & xstar;
@@ -165,6 +216,41 @@ void lcd_fill(uint16_t sx, uint16_t sy, uint16_t ex, uint16_t ey, uint16_t color
         lcd_write_data(lcd_buf, (int)(chunk_rows * width * 2U));
         height -= chunk_rows;
     }
+}
+
+void lcd_framebuffer_set(uint8_t *buffer)
+{
+    lcd_fb = buffer;
+    if (buffer != NULL){
+        lcd_set_window(0,0,lcd_self.width - 1, lcd_self.height - 1);
+    }
+}
+
+void lcd_framebuffer_flush(const uint8_t *buffer)
+{
+    if (buffer == NULL) return;
+
+    uint8_t *saved;
+    size_t total;
+    size_t offset = 0;
+    size_t chunk;
+    
+    // 总大小 = 屏幕宽高乘积 * 每个像素2bytes（RGB565）
+    total = (size_t)lcd_self.width * lcd_self.height * 2U;
+    saved = lcd_fb;
+    lcd_fb = NULL; /* 临时切回直接写LCD模式 */
+
+    lcd_set_window(0,0,lcd_self.width - 1, lcd_self.height - 1);
+    while(offset < total){
+        chunk = total - offset;
+        if (chunk > LCD_BUF_SIZE){
+            chunk = LCD_BUF_SIZE;
+        }
+        memcpy(lcd_buf, buffer + offset, chunk);
+        lcd_write_data(lcd_buf, (int)chunk);
+        offset += chunk;
+    }
+    lcd_fb = saved;
 }
 
 /**

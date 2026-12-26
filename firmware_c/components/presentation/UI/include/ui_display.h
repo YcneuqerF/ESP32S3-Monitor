@@ -15,6 +15,8 @@ typedef enum {
     UI_EVENT_BLE_CONNECT, /**< BLE 连接状态 */
     UI_EVENT_AP3216C_DATA_UPDATED, /**< AP3216C 三项原始读数更新 */
     UI_EVENT_KEY, /**< 一次菜单按键动作（板载按键、BLE 或红外命令） */
+    UI_EVENT_WIFI_SCAN_DONE,
+    UI_EVENT_WIFI_SCAN_FAILED,
     // UI_EVENT_LED,
 } ui_event_type_t;
 
