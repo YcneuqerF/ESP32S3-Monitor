@@ -240,17 +240,39 @@ static esp_err_t ota_check_image(bool install)
 static void ota_worker(void *arg)
 {
     bool install = (uintptr_t)arg != 0;
-    esp_err_t err = ESP_ERR_TIMEOUT;
+    esp_err_t err;
+
+    // if (!wifi_service_is_connected()){
+    //     ESP_LOGW(TAG, "Wifi is not connected, cannot start OTA");
+    //     publish_status(OTA_FAILED, 0, 0, ESP_ERR_WIFI_NOT_CONNECT);
+    //     vTaskDelete(NULL);
+    //     return;
+    // }else{
+    //     if (wifi_service_wait_ota_ready(30000)) {
+    //     err = ota_check_image(install);
+    // }
+    //     if (err != ESP_OK) {
+    //         ESP_LOGW(TAG, "OTA request failed: %s", esp_err_to_name(err));
+    //         publish_status(OTA_FAILED, 0, 0, err);
+    //     }
+    // }
+
     if (!wifi_service_is_connected()){
-        ESP_LOGI(TAG, "Waiting WIFI connection to continue OTA");
-    }else{
-        if (wifi_service_wait_ota_ready(30000)) {
-        err = ota_check_image(install);
+        ESP_LOGW(TAG, "Wifi is not connected, cannot start OTA");
+        publish_status(OTA_FAILED, 0, 0, ESP_ERR_WIFI_NOT_CONNECT);
+        vTaskDelete(NULL);
+        return;
     }
-        if (err != ESP_OK) {
-            ESP_LOGW(TAG, "OTA request failed: %s", esp_err_to_name(err));
-            publish_status(OTA_FAILED, 0, 0, err);
-        }
+
+    if (wifi_service_wait_ota_ready(30000)){
+        err = ota_check_image(install);
+    }else{
+        ESP_LOGW(TAG, "WiFi or SNTP not ready within timeout");
+        err = ESP_ERR_TIMEOUT;
+    }
+    if (err != ESP_OK){
+        ESP_LOGW(TAG, "OTA request failed: %s", esp_err_to_name(err));
+        publish_status(OTA_FAILED, 0, 0, err);
     }
 
     vTaskDelete(NULL);

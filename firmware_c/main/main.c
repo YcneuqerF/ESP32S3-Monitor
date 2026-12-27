@@ -24,6 +24,7 @@
 #include "ap3216c_ser.h"
 #include "rmt_nec_rx.h"
 #include "rmt_ser.h"
+#include "wifi_setting.h"
 #include "wifi_service.h"
 #include "ota_service.h"
 
@@ -122,7 +123,7 @@ void app_main(void)
     
     wifi_service_init();
     
-
+    // wifi_service_connect(DEFAULT_SSID, DEFAULT_PWD);
 
     while (true) {
         LED_TOGGLE();
