@@ -912,7 +912,14 @@ static void ui_display_task(void *arg)
         }
         if (event.type == UI_EVENT_KEY) {
             BEEP_ONE_SHOT;
+            const uint8_t code = event.value.key.code;
+            const ui_page_t page_before = page;
+            const int64_t t0 = esp_timer_get_time();
             ui_handle_key(event.value.key.code, &page, &selected, &receiver, &sensor);
+            const int64_t dt = esp_timer_get_time() - t0;
+            if (page_before == UI_PAGE_MENU && (code == KEY1_PRES || code == KEY3_PRES)){
+                ESP_LOGI("BENCH", "menu_move = %lld us", (long long)dt);
+            }
             continue;
         }
         if (event.type == UI_EVENT_WIFI_SCAN_DONE){
