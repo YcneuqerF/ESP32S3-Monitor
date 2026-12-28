@@ -15,6 +15,9 @@
 #include "wifi_service.h"
 #include "xl9555.h"
 
+#include "esp_timer.h"
+#define BENCH_LCD_ITERATIONS 10
+
 #define UI_QUEUE_LENGTH 16
 #define UI_WRITE_BYTES 18
 #define UI_KEY_DEBOUNCE_MS 20
@@ -119,6 +122,61 @@ static ui_wifi_state_t wifi_state;
 static const char *TAG = "UI_DISPLAY";
 static QueueHandle_t ui_queue;
 static TaskHandle_t ui_key_task_handle;
+
+/* ---------- 性能测试 ---------- */
+
+static void bench_lcd_once(void)
+{
+    int64_t t0 = esp_timer_get_time();
+    lcd_clear(WHITE);
+    int64_t t1 = esp_timer_get_time();
+    lcd_fill(0, 0, lcd_self.width - 1, lcd_self.height - 1, LGRAY);
+    int64_t t2 = esp_timer_get_time();
+    lcd_show_string(10, 10, 300, 16, 16, "0123456789ABCDEF", BLACK);
+    int64_t t3 = esp_timer_get_time();
+    ESP_LOGI("BENCH", "clear=%lldus fill=%lldus str16=%lldus",
+        (long long)(t1 - t0), (long long)(t2 - t1), (long long)(t3 - t2));
+}
+
+static void bench_lcd(void)
+{
+    int64_t clear_sum = 0, fill_sum = 0, str_sum = 0, rect_sum = 0;
+    int64_t fill_max = 0;
+    
+    for (int i = 0; i < BENCH_LCD_ITERATIONS; ++i){
+        int64_t t0 = esp_timer_get_time();
+        lcd_clear(WHITE);
+        int64_t t1 = esp_timer_get_time();
+        lcd_fill(0, 0, lcd_self.width - 1, lcd_self.height - 1, LGRAY);
+        int64_t t2 = esp_timer_get_time();
+        lcd_show_string(10, 10, 300, 16, 16, "0123456789ABCDEF", BLACK);
+        int64_t t3 = esp_timer_get_time();
+        lcd_draw_rectangle(26, 42, 294, 66, DARKBLUE);
+        int64_t t4 = esp_timer_get_time();
+
+        clear_sum += t1 - t0;
+        fill_sum  += t2 - t1;
+        str_sum   += t3 - t2;
+        rect_sum  += t4 - t3;
+        if (t2 - t1 > fill_max){
+            fill_max = t2 - t1;
+        }
+        ESP_LOGI("BENCH", "iter=%d clear=%lld fill=%lld str16=%lld rect=%lld us",
+                 i, (long long)(t1 - t0), (long long)(t2 - t1),
+                 (long long)(t3 - t2), (long long)(t4 - t3));
+
+        /* 让出 CPU/喂看门狗，且不计入上面的耗时 */
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+
+    ESP_LOGI("BENCH", "avg clear=%lld fill=%lld str16=%lld rect=%lld us, fill_max=%lld us",
+             (long long)(clear_sum / BENCH_LCD_ITERATIONS),
+             (long long)(fill_sum / BENCH_LCD_ITERATIONS),
+             (long long)(str_sum / BENCH_LCD_ITERATIONS),
+             (long long)(rect_sum / BENCH_LCD_ITERATIONS),
+             (long long)fill_max);    
+}
+
 
 /* ---------- 事件队列与页面状态 ---------- */
 
@@ -808,7 +866,7 @@ static void ui_handle_key(uint8_t key, ui_page_t *page,
 }
 
 /* ---------- 显示任务与启动入口 ---------- */
-
+    
 /** @brief Own LCD drawing, queued data and page transitions.
  * @param arg FreeRTOS task argument (unused).
  * @retval no return value.
