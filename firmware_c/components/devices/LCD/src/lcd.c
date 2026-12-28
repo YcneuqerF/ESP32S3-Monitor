@@ -185,13 +185,14 @@ void lcd_fill(uint16_t sx, uint16_t sy, uint16_t ex, uint16_t ey, uint16_t color
     // lcd_set_window(sx, sy, ex, ey); // 多余的一次
     // 上面这个逐像素写的，如果是整个屏幕，每次lcd_fill要320*240 = 76800次2字节的spi事务
 
-    // 下面这个是15360字节x10次事务
+    // 下面这个是15360字节x10次事务 + set_window里面5次
 
     uint16_t width, height, rows_per_chunk, chunk_rows, pixels, i;
     if (ex < sx || ey < sy) return;
 
     width = ex - sx + 1;
     height = ey - sy + 1;
+    /* lcd_set_window里面5次spi事务 */
     lcd_set_window(sx, sy, ex, ey);
 
     /* 一次最多能发多少行：LCD_BUF_SIZE/ (每行字节数) */
