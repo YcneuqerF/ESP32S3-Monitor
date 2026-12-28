@@ -28,19 +28,31 @@ esp_err_t pic_process_init(const char *partition_label)
         return ESP_OK;
     }
 
+    /* 设置 esp_vfs_fat_mount_config_t  */
     const esp_vfs_fat_mount_config_t mount_config = {
         .format_if_mount_failed = false,
         .max_files = 4,
-        .allocation_unit_size = 4096,
+        .allocation_unit_size = 4096,   /* 4096正好是ESP32 Flash的擦除单位 */
     };
+    /* 挂载路径 '/flash' */
     esp_err_t err = esp_vfs_fat_spiflash_mount_ro("/flash", partition_label,
                                                    &mount_config);
+    /**  esp_vfs_fat_spiflash_mount_ro               用于不带磨损均衡的只读SPI flash分区
+     *   esp_vfs_fat_spiflash_mount_rw_wl            用于带磨损均衡的SPI flash分区
+     *   esp_vfs_fat_sdmmc_mount/esp_vfs_sdspi_mount 用于SD卡
+     * 
+     *   磨损均衡：Flash每个扇区擦写次数有限，磨损均衡负责把写分散到不同的扇区，以此来保证每个扇区的磨损都差不多
+     *   在本工程中，因为只是读取图片不会写，所以用不带磨损均衡的api
+     */
+    
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "Flash FAT mount failed: %s", esp_err_to_name(err));
         return err;
     }
-
-    piclib_init();      /* 初始化图片解码库 */
+    /** 初始化图片解码库
+     * 接着把lcd_draw_pixel等api传入，让图片能画在lcd上
+     */
+    piclib_init();      
     initialized = true;
     return ESP_OK;
 }
@@ -53,7 +65,7 @@ esp_err_t pic_process_init(const char *partition_label)
 bool pic_process_exists(const char *path)
 {
     FILINFO info;
-    // f_stat判断当前文件是否存在
+    // f_stat判断当前文件是否存在，并且不是目录
     return initialized && path != NULL &&
            f_stat(path, &info) == FR_OK && (info.fattrib & AM_DIR) == 0;
 }

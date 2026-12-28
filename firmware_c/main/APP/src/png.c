@@ -40,7 +40,8 @@ static void png_flush_row(const png_output_t *output)
     if (output->row_y >= 0 && output->width > 0) {
         pic_phy.multicolor(output->x_offset,
                            output->y_offset + output->row_y,
-                           output->width, output->row);
+                           output->width, 
+                           output->row);
     }
 }
 
@@ -104,6 +105,7 @@ static void png_draw(pngle_t *pngle, uint32_t x, uint32_t y, uint32_t w, uint32_
     if (_y < pngle->imageHeight && _x < output->width)
     {
         if (output->row_y != (int)_y) {
+            /* 跨行时（即已经解码完一行时） */
             png_flush_row(output);
             memset(output->row, 0, output->width * sizeof(output->row[0]));
             output->row_y = (int)_y;
@@ -153,6 +155,7 @@ TickType_t png_decode(const char *filename, int width, int height)
         return 0;
     }
     png_output_t output = {.row_y = -1};
+    /* 申请 一行像素 缓冲 */
     output.row = calloc((size_t)width, sizeof(output.row[0]));
     if (output.row == NULL) {
         ESP_LOGE(__FUNCTION__, "Not enough heap for PNG scanline");
@@ -161,6 +164,7 @@ TickType_t png_decode(const char *filename, int width, int height)
         return 0;
     }
     pngle->user_data = &output;
+    /* 注册三个回调函数 */
     pngle_set_init_callback(pngle, png_init);
     pngle_set_draw_callback(pngle, png_draw);
     pngle_set_done_callback(pngle, png_finish);
@@ -172,12 +176,13 @@ TickType_t png_decode(const char *filename, int width, int height)
             goto decode_error;
         }
         UINT len = 0;
+        /* 循环读取，读最多1024字节 */
         result = f_read(fp, buf + remain, sizeof(buf) - remain, &len);
         if (result != FR_OK || len == 0) {
             ESP_LOGE(__FUNCTION__, "PNG read failed: FatFs error %d", result);
             goto decode_error;
         }
-
+        /* 交给解码器，返回是实际消费的字节数fed */
         int fed = pngle_feed(pngle, buf, remain + len);
         if (fed < 0) {
             ESP_LOGE(__FUNCTION__, "PNG decode failed: %s", pngle_error(pngle));
@@ -186,8 +191,10 @@ TickType_t png_decode(const char *filename, int width, int height)
         remain += len;
         remain -= (size_t)fed;
         if (remain > 0) {
+            /* 未消费的剩余字节接到缓冲开头 */
             memmove(buf, buf + fed, remain);
         }
+        /* 解码完一行，png_draw把像素写入到output中 */
     }
 
     if (!output.finished || output.unsupported) {

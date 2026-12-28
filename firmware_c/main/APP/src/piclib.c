@@ -56,7 +56,8 @@ _pic_phy pic_phy;       /* 图片显示物理接口 */
 
 /**
  * @brief       多点填充
- * @param       x, y          : 起始坐标
+ * @param       x             : 起始坐标
+ * @param       y             : 起始坐标
  * @param       width, height : 宽度和高度
  * @param       color         : 颜色数组
  * @retval      无

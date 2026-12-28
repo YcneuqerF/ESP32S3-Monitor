@@ -143,10 +143,13 @@ void lcd_clear(uint16_t color);
 // void lcd_scan_dir(uint8_t dir); /* lcd.c 内部使用 */
 
 // void lcd_write_cmd(const uint8_t cmd); /* lcd.c 内部使用 */
+
 /**
- * @brief       发送数据到LCD，使用轮询方式阻塞等待传输完成(由于数据传输量很少，因此在轮询方式处理可提高速度。使用中断方式的开销要超过轮询方式)
- * @param       data 传输的8位数据
- * @retval      无
+ * @brief Lcd write data.
+ * @param data source bytes to write to LCD.
+ * @param len buffer length in bytes.
+ * @retval no return value.
+ * @note 非NULL模式下，数据会先写入缓冲区而不是直接写lcd
  */
 void lcd_write_data(const uint8_t *data, int len);                                                                     
 // void lcd_write_data16(uint16_t data); /* lcd.c 内部使用 */
