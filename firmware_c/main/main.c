@@ -43,7 +43,53 @@ i2c_obj_t i2c_obj_master;
 
 static void bench_ota_stall_task(void *arg)
 {
-    
+    (void)arg;
+    int64_t last_us = esp_timer_get_time();
+    int64_t start_us = 0;
+    int64_t max_gap_us = 0;
+    int64_t sum_gap_us = 0;
+    uint32_t samples = 0;
+    bool in_install = false;
+
+    while(true){
+        TickType_t period = pdMS_TO_TICKS(BENCH_HB_PERIOD_MS);
+        vTaskDelay(period > 0 ? period : 1);
+
+        const int64_t now_us = esp_timer_get_time();
+        const int64_t gap_us = now_us - last_us;
+        last_us = now_us;
+
+        const ota_phase_t phase = ota_service_status().phase;
+        if (phase == OTA_INSTALLING){
+            if(!in_install){
+                in_install = true;
+                start_us = now_us;
+                max_gap_us = 0;
+                sum_gap_us = 0;
+                samples = 0;
+                ESP_LOGI("BENCH", "ota install window start");
+            }
+            if (gap_us > max_gap_us){
+                max_gap_us = gap_us;
+            }
+            sum_gap_us += gap_us;
+            samples++;
+        }else if (in_install){
+            ESP_LOGI("BENCH",
+                     "ota_ui_stall max=%lld ms avg=%lld ms samples=%lu duration=%lld ms end_phase=%d",
+                     (long long)(max_gap_us / 1000),
+                     (long long)(samples ? (sum_gap_us / samples) / 1000 : 0),
+                     (unsigned long)samples,
+                     (long long)((now_us - start_us) / 1000),
+                     (int)phase);
+
+            in_install = false;
+            if (phase == OTA_READY_TO_RESTART){
+                break;
+            }
+        }
+    }
+    vTaskDelete(NULL);
 }
 
 
@@ -135,8 +181,11 @@ void app_main(void)
     }
     
     wifi_service_init();
-    
-    // wifi_service_connect(DEFAULT_SSID, DEFAULT_PWD);
+
+    /* temp: 当前分支开机不自动连接wifi，测试OTA时手动发起连接 */
+    wifi_service_connect(DEFAULT_SSID, DEFAULT_PWD);
+    /* temp：临时心跳测速任务 */
+    xTaskCreate(bench_ota_stall_task, "bench_hb", 3072, NULL, BENCH_HB_PRIO, NULL);
 
     while (true) {
         LED_TOGGLE();
