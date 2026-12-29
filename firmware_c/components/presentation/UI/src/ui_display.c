@@ -881,6 +881,9 @@ static void ui_display_task(void *arg)
         ESP_LOGW(TAG, "image partition unavailable; showing home text");
     }
 
+    /* lcd 性能测试 */
+    bench_lcd();
+
     ui_page_t page = UI_PAGE_HOME;   /* 设置当前页面为HOME界面 */
     menu_item_t selected = MENU_ITEM_RECEIVER;
     ui_receiver_state_t receiver = {0};
