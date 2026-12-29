@@ -28,11 +28,24 @@
 #include "wifi_service.h"
 #include "ota_service.h"
 
+#include "esp_timer.h"
+
+/* temp：OTA安装期间 UI 响应心跳 */
+#define BENCH_HB_PERIOD_MS  5
+#define BENCH_HB_PRIO       5
+
 #include <stdio.h>
 #include <time.h>
 
 #define MAINTAG "mainapp"
 i2c_obj_t i2c_obj_master;
+
+
+static void bench_ota_stall_task(void *arg)
+{
+    
+}
+
 
 /**
  * @brief 初始化 NVS，空间不足或版本不兼容时擦除后重试。
