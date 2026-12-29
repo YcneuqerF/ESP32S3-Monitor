@@ -1,0 +1,482 @@
+--- 0x403c8904: call_start_cpu0 at C:/esp/v6.0.2/esp-idf/components/bootloader/subproject/main/bootloader_start.c:27
+I (24) boot: ESP-IDF v6.0.2-dirty 2nd stage bootloader
+I (24) boot: compile time Dec 23 2026 16:51:58
+I (25) boot: Multicore bootloader
+I (25) boot: chip revision: v0.2
+I (25) boot: efuse block revision: v1.4
+I (25) boot.esp32s3: Boot SPI Speed : 80MHz
+I (25) boot.esp32s3: SPI Mode       : DIO
+I (26) boot.esp32s3: SPI Flash Size : 16MB
+I (26) boot: Enabling RNG early entropy source...
+I (26) boot: Partition Table:
+I (26) boot: ## Label            Usage          Type ST Offset   Length
+I (26) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (27) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (27) boot:  2 otadata          OTA data         01 00 00010000 00002000
+I (28) boot:  3 images           Unknown data     01 81 00110000 000f0000
+I (28) boot:  4 ota_0            OTA app          00 10 00200000 00400000
+I (28) boot:  5 ota_1            OTA app          00 11 00600000 00400000
+I (29) boot: End of partition table
+I (29) esp_image: segment 0: paddr=00200020 vaddr=3c110020 size=463e8h (287720) map
+I (82) esp_image: segment 1: paddr=00246410 vaddr=3fca1c00 size=05c94h ( 23700) load
+I (88) esp_image: segment 2: paddr=0024c0ac vaddr=40374000 size=03f6ch ( 16236) load
+I (92) esp_image: segment 3: paddr=00250020 vaddr=42000020 size=10e288h (1106568) map
+I (294) esp_image: segment 4: paddr=0035e2b0 vaddr=40377f6c size=19b8ch (105356) load
+I (318) esp_image: segment 5: paddr=00377e44 vaddr=50000000 size=00024h (    36) load
+I (331) boot: Loaded app from partition at offset 0x200000
+I (331) boot: Disabling RNG early entropy source...
+I (332) octal_psram: vendor id    : 0x0d (AP)
+I (333) octal_psram: dev id       : 0x02 (generation 3)
+I (333) octal_psram: density      : 0x03 (64 Mbit)
+I (333) octal_psram: good-die     : 0x01 (Pass)
+I (333) octal_psram: Latency      : 0x01 (Fixed)
+I (333) octal_psram: VCC          : 0x01 (3V)
+I (334) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (334) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (334) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (334) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (335) octal_psram: DriveStrength: 0x00 (1/1)
+I (335) MSPI Timing: Enter psram timing tuning
+I (336) esp_psram: Found 8MB PSRAM device
+I (336) esp_psram: Speed: 80MHz
+I (336) cpu_start: Multicore app
+I (769) esp_psram: SPI SRAM memory test OK
+I (778) cpu_start: Pro cpu start user code
+I (778) cpu_start: cpu freq: 160000000 Hz
+I (778) app_init: Application information:
+I (778) app_init: Project name:     esp32s3_monitor_c
+I (778) app_init: App version:      2
+I (779) app_init: Compile time:     Dec 27 2026 16:05:01
+I (779) app_init: ELF file SHA256:  be34a7c41...
+--- Warning: Checksum mismatch between flashed and built applications. Checksum of built application is 9024f66b046d27d5212301ba64f9c9859bd72e1999ba4f6f1a3896ed699be8cb
+I (779) app_init: ESP-IDF:          v6.0.2-dirty
+I (779) efuse_init: Min chip rev:     v0.0
+I (779) efuse_init: Max chip rev:     v0.99 
+I (780) efuse_init: Chip rev:         v0.2
+I (780) heap_init: Initializing. RAM available for dynamic allocation:
+I (780) heap_init: At 3FCB3F80 len 00035790 (213 KiB): RAM
+I (780) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (781) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (781) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (781) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator
+I (782) spi_flash: detected chip: generic
+I (782) spi_flash: flash io: dio
+I (783) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (784) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (786) main_task: Started on CPU0
+I (787) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (787) main_task: Calling app_main()
+I (818) mainapp: NVS initialization succeed.
+I (1415) BLE_INIT: BT controller compile version [51d9dfd]
+I (1415) BLE_INIT: Using main XTAL as clock source
+I (1416) BLE_INIT: Feature Config, ADV:1, BLE_50:0, DTM:1, SCAN:1, CCA:0, SMP:1, CONNECT:1
+I (1417) BLE_INIT: Bluetooth MAC: a4:cb:8f:d5:e7:ee
+I (1419) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+W (1494) BT_BTM: BTM_BleWriteAdvData, Partial data write into ADV
+W (1496) BT_BTM: BTM_BleWriteScanRsp, Partial data write into ADV
+I (1499) GATTS_TABLE_DEMO: create attribute table successfully, the number handle = 8
+I (1504) GATTS_TABLE_DEMO: SERVICE_START_EVT, status 0, service_handle 40
+I (1504) GATTS_TABLE_DEMO: advertising start successfully
+I (1505) BLE_SERVER: BLE server initialized
+I (1762) ap3216c: AP3216C success!!!
+I (1764) temperature_sensor: Range [-10°C ~ 80°C], error < 1°C
+I (1789) pic_process: Displaying 0:/home.png
+I (1891) mainapp: Running image marked VALID
+I (1894) WIFI_SERVICE: Free internal RAM: 152339
+I (1894) WIFI_SERVICE: Largest internal block: 77824
+I (1895) WIFI_SERVICE: Free DMA RAM: 144551
+I (1895) WIFI_SERVICE: Free PSRAM: 8168132
+I (1895) pp: pp rom version: e7ae62f
+I (1896) net80211: net80211 rom version: e7ae62f
+I (1898) wifi:wifi driver task: 3fcd83d0, prio:23, stack:6656, core=0
+I (1915) wifi:wifi firmware version: 00ad238
+I (1915) wifi:wifi certification version: v7.0
+I (1916) wifi:config NVS flash: enabled
+I (1916) wifi:config nano formatting: disabled
+I (1917) wifi:Init data frame dynamic rx buffer num: 32
+I (1917) wifi:Init static rx mgmt buffer num: 5
+I (1917) wifi:Init management short buffer num: 32
+I (1918) wifi:Init dynamic tx buffer num: 32
+I (1918) wifi:Init static tx FG buffer num: 2
+I (1918) wifi:Init static rx buffer size: 1600
+I (1919) wifi:Init static rx buffer num: 10
+I (1919) wifi:Init dynamic rx buffer num: 32
+I (1920) wifi_init: rx ba win: 6
+I (1920) wifi_init: accept mbox: 6
+I (1921) wifi_init: tcpip mbox: 32
+I (1921) wifi_init: udp mbox: 6
+I (1921) wifi_init: tcp mbox: 6
+I (1921) wifi_init: tcp tx win: 5760
+I (1921) wifi_init: tcp rx win: 5760
+I (1921) wifi_init: tcp mss: 1440
+I (1922) wifi_init: WiFi IRAM OP enabled
+I (1922) wifi_init: WiFi RX IRAM OP enabled
+I (1925) wifi:mode : sta (a4:cb:8f:d5:e7:ec)
+I (1926) wifi:enable tsf
+I (1927) WIFI_SERVICE: wifi ready to scan.
+I (1928) WIFI_SERVICE: wifi initialization finished.
+W (1929) wifi:Password length matches WPA2 standards, authmode threshold changes from OPEN to WPA2
+I (1939) wifi:state: init -> auth (0xb0)
+I (1948) wifi:state: auth -> assoc (0x0)
+I (1986) wifi:state: assoc -> run (0x10)
+I (2035) wifi:connected with OnePlus Ace 3V, aid = 2, channel 1, BW20, bssid = ea:57:d1:1a:43:21
+I (2036) wifi:security: WPA2-PSK, phy: bgn, rssi: -15, cipher(pairwise:0x3, group:0x3), pmf:0
+I (2040) wifi:pm start, type: 1
+
+I (2040) wifi:dp: 1, bi: 102400, li: 3, scale listen interval from 307200 us to 307200 us
+I (2041) wifi:set rx beacon pti, rx_bcn_pti: 14, bcn_timeout: 25000, mt_pti: 14, mt_time: 10000
+I (2044) WIFI_SERVICE: connect to the AP successfully.
+I (2044) WIFI_SERVICE: connected SSID:OnePlus Ace 3V
+I (2056) wifi:<ba-add>idx:0 (ifx:0, ea:57:d1:1a:43:21), tid:0, ssn:0, winSize:64
+I (2111) wifi:dp: 2, bi: 102400, li: 4, scale listen interval from 307200 us to 409600 us
+I (2112) wifi:AP's beacon interval = 102400 us, DTIM period = 2
+I (2194) png_finish: png_finish
+I (2195) png_decode: elapsed time[ms]:405
+I (3130) esp_netif_handlers: sta ip: 10.214.97.166, mask: 255.255.255.0, gw: 10.214.97.231
+I (3131) WIFI_SERVICE: Got ip:10.214.97.166
+I (3132) UI_DISPLAY: WiFi connect event: 8
+I (3342) wifi:<ba-add>idx:1 (ifx:0, ea:57:d1:1a:43:21), tid:3, ssn:0, winSize:64
+I (3347) TIME_SERVICE: Time Synchronized: 2026-12-29 20:09:02
+I (3348) WIFI_SERVICE: SNTP synchronization completed.
+I (58377) OTA_SERVICE: Running image: project = esp32s3_monitor_c, version = 2
+I (60180) esp_https_ota: Starting OTA...
+I (60180) esp_https_ota: Writing to <ota_1> partition at offset 0x600000
+I (60314) OTA_SERVICE: Server image: project = esp32s3_monitor_c, version = 3
+I (60318) OTA_SERVICE: Client abort from normal process.
+I (66639) OTA_SERVICE: Running image: project = esp32s3_monitor_c, version = 2
+I (66644) BENCH: ota install window start
+I (67652) esp_https_ota: Starting OTA...
+I (67653) esp_https_ota: Writing to <ota_1> partition at offset 0x600000
+I (67798) OTA_SERVICE: Server image: project = esp32s3_monitor_c, version = 3
+I (67799) OTA_SERVICE: Attempting to download update from https://10.214.97.84:8070/firmware.bin
+I (69799) OTA_SERVICE: current progress: 3%
+I (71950) OTA_SERVICE: current progress: 7%
+I (73954) OTA_SERVICE: current progress: 11%
+I (76084) OTA_SERVICE: current progress: 16%
+I (78151) OTA_SERVICE: current progress: 20%
+I (80194) OTA_SERVICE: current progress: 25%
+I (82393) OTA_SERVICE: current progress: 29%
+I (84457) OTA_SERVICE: current progress: 34%
+I (86487) OTA_SERVICE: current progress: 38%
+I (88562) OTA_SERVICE: current progress: 42%
+I (90789) OTA_SERVICE: current progress: 45%
+I (92838) OTA_SERVICE: current progress: 49%
+I (94986) OTA_SERVICE: current progress: 53%
+I (97047) OTA_SERVICE: current progress: 57%
+I (99125) OTA_SERVICE: current progress: 61%
+I (101131) OTA_SERVICE: current progress: 65%
+I (103197) OTA_SERVICE: current progress: 70%
+I (105220) OTA_SERVICE: current progress: 75%
+I (107221) OTA_SERVICE: current progress: 80%
+I (109270) OTA_SERVICE: current progress: 85%
+I (111271) OTA_SERVICE: current progress: 90%
+I (113429) OTA_SERVICE: current progress: 95%
+I (114960) esp_image: segment 0: paddr=00600020 vaddr=3c110020 size=463e8h (287720) map
+I (115000) esp_image: segment 1: paddr=00646410 vaddr=3fca1c00 size=05c94h ( 23700) 
+I (115004) esp_image: segment 2: paddr=0064c0ac vaddr=40374000 size=03f6ch ( 16236) 
+I (115007) esp_image: segment 3: paddr=00650020 vaddr=42000020 size=10e288h (1106568) map
+I (115153) esp_image: segment 4: paddr=0075e2b0 vaddr=40377f6c size=19b8ch (105356) 
+I (115168) esp_image: segment 5: paddr=00777e44 vaddr=50000000 size=00024h (    36) 
+I (115173) esp_image: segment 0: paddr=00600020 vaddr=3c110020 size=463e8h (287720) map
+I (115216) esp_image: segment 1: paddr=00646410 vaddr=3fca1c00 size=05c94h ( 23700) 
+I (115220) esp_image: segment 2: paddr=0064c0ac vaddr=40374000 size=03f6ch ( 16236) 
+I (115223) esp_image: segment 3: paddr=00650020 vaddr=42000020 size=10e288h (1106568) map
+I (115370) esp_image: segment 4: paddr=0075e2b0 vaddr=40377f6c size=19b8ch (105356) 
+I (115384) esp_image: segment 5: paddr=00777e44 vaddr=50000000 size=00024h (    36) 
+I (115466) OTA_SERVICE: Update ready; waiting for restart confirmation
+I (115469) BENCH: ota_ui_stall max=196 ms avg=13 ms samples=3482 duration=48824 ms end_phase=5
+
+----------------------------------------------------------------------------
+I (850) esp_psram: SPI SRAM memory test OK
+I (858) cpu_start: Pro cpu start user code
+I (858) cpu_start: cpu freq: 160000000 Hz
+I (859) app_init: Application information:
+I (859) app_init: Project name:     esp32s3_monitor_c
+I (859) app_init: App version:      2
+I (859) app_init: Compile time:     Dec 29 2026 20:14:06
+I (859) app_init: ELF file SHA256:  ece1c6701...
+I (859) app_init: ESP-IDF:          v6.0.2-dirty
+I (860) efuse_init: Min chip rev:     v0.0
+I (860) efuse_init: Max chip rev:     v0.99 
+I (860) efuse_init: Chip rev:         v0.2
+I (860) heap_init: Initializing. RAM available for dynamic allocation:
+I (860) heap_init: At 3FCB3F80 len 00035790 (213 KiB): RAM
+I (861) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (861) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (861) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (861) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator
+I (863) spi_flash: detected chip: generic
+I (863) spi_flash: flash io: dio
+I (863) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (864) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (866) main_task: Started on CPU0
+I (867) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (867) main_task: Calling app_main()
+I (898) mainapp: NVS initialization succeed.
+I (1495) BLE_INIT: BT controller compile version [51d9dfd]
+I (1495) BLE_INIT: Using main XTAL as clock source
+I (1496) BLE_INIT: Feature Config, ADV:1, BLE_50:0, DTM:1, SCAN:1, CCA:0, SMP:1, CONNECT:1
+I (1497) BLE_INIT: Bluetooth MAC: a4:cb:8f:d5:e7:ee
+I (1499) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+I (1553) phy_init: Saving new calibration data due to checksum failure or outdated calibration data, mode(0)
+W (1674) BT_BTM: BTM_BleWriteAdvData, Partial data write into ADV
+W (1676) BT_BTM: BTM_BleWriteScanRsp, Partial data write into ADV
+I (1679) GATTS_TABLE_DEMO: create attribute table successfully, the number handle = 8
+I (1684) GATTS_TABLE_DEMO: SERVICE_START_EVT, status 0, service_handle 40
+I (1685) GATTS_TABLE_DEMO: advertising start successfully
+I (1685) BLE_SERVER: BLE server initialized
+I (1943) ap3216c: AP3216C success!!!
+I (1944) temperature_sensor: Range [-10°C ~ 80°C], error < 1°C
+I (1970) pic_process: Displaying 0:/home.png
+I (2110) mainapp: Running image marked VALID
+I (2113) WIFI_SERVICE: Free internal RAM: 152199
+I (2113) WIFI_SERVICE: Largest internal block: 77824
+I (2114) WIFI_SERVICE: Free DMA RAM: 144411
+I (2114) WIFI_SERVICE: Free PSRAM: 8168132
+I (2114) pp: pp rom version: e7ae62f
+I (2115) net80211: net80211 rom version: e7ae62f
+I (2117) wifi:wifi driver task: 3fcd845c, prio:23, stack:6656, core=0
+I (2133) wifi:wifi firmware version: 00ad238
+I (2134) wifi:wifi certification version: v7.0
+I (2134) wifi:config NVS flash: enabled
+I (2134) wifi:config nano formatting: disabled
+I (2135) wifi:Init data frame dynamic rx buffer num: 32
+I (2135) wifi:Init static rx mgmt buffer num: 5
+I (2135) wifi:Init management short buffer num: 32
+I (2136) wifi:Init dynamic tx buffer num: 32
+I (2136) wifi:Init static tx FG buffer num: 2
+I (2136) wifi:Init static rx buffer size: 1600
+I (2137) wifi:Init static rx buffer num: 10
+I (2137) wifi:Init dynamic rx buffer num: 32
+I (2138) wifi_init: rx ba win: 6
+I (2139) wifi_init: accept mbox: 6
+I (2139) wifi_init: tcpip mbox: 32
+I (2139) wifi_init: udp mbox: 6
+I (2139) wifi_init: tcp mbox: 6
+I (2139) wifi_init: tcp tx win: 5760
+I (2139) wifi_init: tcp rx win: 5760
+I (2140) wifi_init: tcp mss: 1440
+I (2140) wifi_init: WiFi IRAM OP enabled
+I (2140) wifi_init: WiFi RX IRAM OP enabled
+I (2143) wifi:mode : sta (a4:cb:8f:d5:e7:ec)
+I (2144) wifi:enable tsf
+I (2145) WIFI_SERVICE: wifi ready to scan.
+I (2146) WIFI_SERVICE: wifi initialization finished.
+W (2147) wifi:Password length matches WPA2 standards, authmode threshold changes from OPEN to WPA2
+I (2160) wifi:state: init -> auth (0xb0)
+I (2168) wifi:state: auth -> assoc (0x0)
+I (2206) wifi:state: assoc -> run (0x10)
+I (2241) wifi:connected with OnePlus Ace 3V, aid = 3, channel 1, BW20, bssid = ea:57:d1:1a:43:21
+I (2242) wifi:security: WPA2-PSK, phy: bgn, rssi: -16, cipher(pairwise:0x3, group:0x3), pmf:0
+I (2246) wifi:pm start, type: 1
+
+I (2246) wifi:dp: 1, bi: 102400, li: 3, scale listen interval from 307200 us to 307200 us
+I (2247) wifi:set rx beacon pti, rx_bcn_pti: 14, bcn_timeout: 25000, mt_pti: 14, mt_time: 10000
+I (2250) WIFI_SERVICE: connect to the AP successfully.
+I (2250) WIFI_SERVICE: connected SSID:OnePlus Ace 3V
+I (2263) wifi:<ba-add>idx:0 (ifx:0, ea:57:d1:1a:43:21), tid:0, ssn:0, winSize:64
+I (2306) wifi:dp: 2, bi: 102400, li: 4, scale listen interval from 307200 us to 409600 us
+I (2307) wifi:AP's beacon interval = 102400 us, DTIM period = 2
+I (2376) png_finish: png_finish
+I (2377) png_decode: elapsed time[ms]:406
+I (3335) esp_netif_handlers: sta ip: 10.214.97.166, mask: 255.255.255.0, gw: 10.214.97.231
+I (3336) WIFI_SERVICE: Got ip:10.214.97.166
+I (3337) UI_DISPLAY: WiFi connect event: 8
+I (7326) wifi:<ba-add>idx:1 (ifx:0, ea:57:d1:1a:43:21), tid:3, ssn:0, winSize:64
+I (7329) TIME_SERVICE: Time Synchronized: 2026-12-29 20:15:46
+I (7330) WIFI_SERVICE: SNTP synchronization completed.
+I (14126) OTA_SERVICE: Running image: project = esp32s3_monitor_c, version = 2
+I (15212) esp_https_ota: Starting OTA...
+I (15213) esp_https_ota: Writing to <ota_1> partition at offset 0x600000
+I (15338) OTA_SERVICE: Server image: project = esp32s3_monitor_c, version = 3
+I (15341) OTA_SERVICE: Client abort from normal process.
+I (40640) OTA_SERVICE: Running image: project = esp32s3_monitor_c, version = 2
+I (40642) BENCH: ota install window start
+I (41533) esp_https_ota: Starting OTA...
+I (41533) esp_https_ota: Writing to <ota_1> partition at offset 0x600000
+I (41845) OTA_SERVICE: Server image: project = esp32s3_monitor_c, version = 3
+I (41846) OTA_SERVICE: Attempting to download update from https://10.214.97.84:8070/firmware.bin
+I (43877) OTA_SERVICE: current progress: 3%
+I (45946) OTA_SERVICE: current progress: 7%
+I (47982) OTA_SERVICE: current progress: 11%
+I (50058) OTA_SERVICE: current progress: 16%
+I (52068) OTA_SERVICE: current progress: 20%
+I (54151) OTA_SERVICE: current progress: 23%
+I (56164) OTA_SERVICE: current progress: 27%
+I (58244) OTA_SERVICE: current progress: 30%
+I (60291) OTA_SERVICE: current progress: 35%
+I (62318) OTA_SERVICE: current progress: 39%
+I (64362) OTA_SERVICE: current progress: 42%
+I (66446) OTA_SERVICE: current progress: 46%
+I (68482) OTA_SERVICE: current progress: 50%
+I (70517) OTA_SERVICE: current progress: 55%
+I (72560) OTA_SERVICE: current progress: 58%
+I (74625) OTA_SERVICE: current progress: 63%
+I (76652) OTA_SERVICE: current progress: 67%
+I (78797) OTA_SERVICE: current progress: 72%
+I (80889) OTA_SERVICE: current progress: 77%
+I (82932) OTA_SERVICE: current progress: 83%
+I (85032) OTA_SERVICE: current progress: 88%
+I (87114) OTA_SERVICE: current progress: 93%
+I (89130) OTA_SERVICE: current progress: 99%
+I (89375) esp_image: segment 0: paddr=00600020 vaddr=3c110020 size=463e8h (287720) map
+I (89414) esp_image: segment 1: paddr=00646410 vaddr=3fca1c00 size=05c94h ( 23700) 
+I (89418) esp_image: segment 2: paddr=0064c0ac vaddr=40374000 size=03f6ch ( 16236) 
+I (89421) esp_image: segment 3: paddr=00650020 vaddr=42000020 size=10e288h (1106568) map
+I (89567) esp_image: segment 4: paddr=0075e2b0 vaddr=40377f6c size=19b8ch (105356) 
+I (89582) esp_image: segment 5: paddr=00777e44 vaddr=50000000 size=00024h (    36) 
+I (89586) esp_image: segment 0: paddr=00600020 vaddr=3c110020 size=463e8h (287720) map
+I (89625) esp_image: segment 1: paddr=00646410 vaddr=3fca1c00 size=05c94h ( 23700) 
+I (89629) esp_image: segment 2: paddr=0064c0ac vaddr=40374000 size=03f6ch ( 16236) 
+I (89632) esp_image: segment 3: paddr=00650020 vaddr=42000020 size=10e288h (1106568) map
+I (89781) esp_image: segment 4: paddr=0075e2b0 vaddr=40377f6c size=19b8ch (105356) 
+I (89796) esp_image: segment 5: paddr=00777e44 vaddr=50000000 size=00024h (    36) 
+I (89878) OTA_SERVICE: Update ready; waiting for restart confirmation
+I (89882) BENCH: ota_ui_stall max=202 ms avg=13 ms samples=3560 duration=49239 ms end_phase=5
+----------------------------------------------------------------------------
+
+
+I (849) esp_psram: SPI SRAM memory test OK
+I (858) cpu_start: Pro cpu start user code
+I (858) cpu_start: cpu freq: 160000000 Hz
+I (859) app_init: Application information:
+I (859) app_init: Project name:     esp32s3_monitor_c
+I (859) app_init: App version:      2
+I (859) app_init: Compile time:     Dec 29 2026 20:14:06
+I (859) app_init: ELF file SHA256:  ece1c6701...
+I (859) app_init: ESP-IDF:          v6.0.2-dirty
+I (859) efuse_init: Min chip rev:     v0.0
+I (860) efuse_init: Max chip rev:     v0.99 
+I (860) efuse_init: Chip rev:         v0.2
+I (860) heap_init: Initializing. RAM available for dynamic allocation:
+I (861) heap_init: At 3FCB3F80 len 00035790 (213 KiB): RAM
+I (861) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (861) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (861) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (862) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator
+I (863) spi_flash: detected chip: generic
+I (863) spi_flash: flash io: dio
+I (864) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (864) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (866) main_task: Started on CPU0
+I (867) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (867) main_task: Calling app_main()
+I (897) mainapp: NVS initialization succeed.
+I (1494) BLE_INIT: BT controller compile version [51d9dfd]
+I (1494) BLE_INIT: Using main XTAL as clock source
+I (1495) BLE_INIT: Feature Config, ADV:1, BLE_50:0, DTM:1, SCAN:1, CCA:0, SMP:1, CONNECT:1
+I (1496) BLE_INIT: Bluetooth MAC: a4:cb:8f:d5:e7:ee
+I (1497) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+W (1582) BT_BTM: BTM_BleWriteAdvData, Partial data write into ADV
+W (1584) BT_BTM: BTM_BleWriteScanRsp, Partial data write into ADV
+I (1588) GATTS_TABLE_DEMO: create attribute table successfully, the number handle = 8
+I (1593) GATTS_TABLE_DEMO: SERVICE_START_EVT, status 0, service_handle 40
+I (1593) GATTS_TABLE_DEMO: advertising start successfully
+I (1593) BLE_SERVER: BLE server initialized
+I (1851) ap3216c: AP3216C success!!!
+I (1852) temperature_sensor: Range [-10°C ~ 80°C], error < 1°C
+I (1878) pic_process: Displaying 0:/home.png
+I (1980) mainapp: Running image marked VALID
+I (1983) WIFI_SERVICE: Free internal RAM: 152203
+I (1983) WIFI_SERVICE: Largest internal block: 77824
+I (1984) WIFI_SERVICE: Free DMA RAM: 144415
+I (1984) WIFI_SERVICE: Free PSRAM: 8168132
+I (1984) pp: pp rom version: e7ae62f
+I (1985) net80211: net80211 rom version: e7ae62f
+I (1987) wifi:wifi driver task: 3fcd8458, prio:23, stack:6656, core=0
+I (2004) wifi:wifi firmware version: 00ad238
+I (2004) wifi:wifi certification version: v7.0
+I (2005) wifi:config NVS flash: enabled
+I (2005) wifi:config nano formatting: disabled
+I (2006) wifi:Init data frame dynamic rx buffer num: 32
+I (2006) wifi:Init static rx mgmt buffer num: 5
+I (2006) wifi:Init management short buffer num: 32
+I (2007) wifi:Init dynamic tx buffer num: 32
+I (2007) wifi:Init static tx FG buffer num: 2
+I (2007) wifi:Init static rx buffer size: 1600
+I (2008) wifi:Init static rx buffer num: 10
+I (2008) wifi:Init dynamic rx buffer num: 32
+I (2009) wifi_init: rx ba win: 6
+I (2009) wifi_init: accept mbox: 6
+I (2010) wifi_init: tcpip mbox: 32
+I (2010) wifi_init: udp mbox: 6
+I (2010) wifi_init: tcp mbox: 6
+I (2010) wifi_init: tcp tx win: 5760
+I (2010) wifi_init: tcp rx win: 5760
+I (2010) wifi_init: tcp mss: 1440
+I (2011) wifi_init: WiFi IRAM OP enabled
+I (2011) wifi_init: WiFi RX IRAM OP enabled
+I (2014) wifi:mode : sta (a4:cb:8f:d5:e7:ec)
+I (2014) wifi:enable tsf
+I (2016) WIFI_SERVICE: wifi ready to scan.
+I (2017) WIFI_SERVICE: wifi initialization finished.
+W (2018) wifi:Password length matches WPA2 standards, authmode threshold changes from OPEN to WPA2
+I (2028) wifi:state: init -> auth (0xb0)
+I (2070) wifi:state: auth -> assoc (0x0)
+I (2114) wifi:state: assoc -> run (0x10)
+I (2176) wifi:connected with OnePlus Ace 3V, aid = 4, channel 1, BW20, bssid = ea:57:d1:1a:43:21
+I (2177) wifi:security: WPA2-PSK, phy: bgn, rssi: -16, cipher(pairwise:0x3, group:0x3), pmf:0
+I (2181) wifi:pm start, type: 1
+
+I (2181) wifi:dp: 1, bi: 102400, li: 3, scale listen interval from 307200 us to 307200 us
+I (2182) wifi:set rx beacon pti, rx_bcn_pti: 14, bcn_timeout: 25000, mt_pti: 14, mt_time: 10000
+I (2185) WIFI_SERVICE: connect to the AP successfully.
+I (2185) WIFI_SERVICE: connected SSID:OnePlus Ace 3V
+I (2196) wifi:<ba-add>idx:0 (ifx:0, ea:57:d1:1a:43:21), tid:0, ssn:0, winSize:64
+I (2215) wifi:dp: 2, bi: 102400, li: 4, scale listen interval from 307200 us to 409600 us
+I (2216) wifi:AP's beacon interval = 102400 us, DTIM period = 2
+I (2283) png_finish: png_finish
+I (2283) png_decode: elapsed time[ms]:404
+I (3244) esp_netif_handlers: sta ip: 10.214.97.166, mask: 255.255.255.0, gw: 10.214.97.231
+I (3245) WIFI_SERVICE: Got ip:10.214.97.166
+I (3246) UI_DISPLAY: WiFi connect event: 8
+I (6625) wifi:<ba-add>idx:1 (ifx:0, ea:57:d1:1a:43:21), tid:3, ssn:0, winSize:64
+I (6628) TIME_SERVICE: Time Synchronized: 2026-12-29 20:18:41
+I (6628) WIFI_SERVICE: SNTP synchronization completed.
+I (75087) OTA_SERVICE: Running image: project = esp32s3_monitor_c, version = 2
+I (75966) esp_https_ota: Starting OTA...
+I (75966) esp_https_ota: Writing to <ota_1> partition at offset 0x600000
+I (76267) OTA_SERVICE: Server image: project = esp32s3_monitor_c, version = 3
+I (76270) OTA_SERVICE: Client abort from normal process.
+I (79929) OTA_SERVICE: Running image: project = esp32s3_monitor_c, version = 2
+I (79934) BENCH: ota install window start
+I (87145) esp_https_ota: Starting OTA...
+I (87146) esp_https_ota: Writing to <ota_1> partition at offset 0x600000
+I (87464) OTA_SERVICE: Server image: project = esp32s3_monitor_c, version = 3
+I (87464) OTA_SERVICE: Attempting to download update from https://10.214.97.84:8070/firmware.bin
+I (94792) OTA_SERVICE: current progress: 3%
+I (96938) OTA_SERVICE: current progress: 7%
+I (99193) OTA_SERVICE: current progress: 11%
+I (101239) OTA_SERVICE: current progress: 15%
+I (103398) OTA_SERVICE: current progress: 19%
+I (105640) OTA_SERVICE: current progress: 23%
+I (107755) OTA_SERVICE: current progress: 27%
+I (109973) OTA_SERVICE: current progress: 31%
+I (112199) OTA_SERVICE: current progress: 36%
+I (114247) OTA_SERVICE: current progress: 40%
+I (116406) OTA_SERVICE: current progress: 44%
+I (118560) OTA_SERVICE: current progress: 49%
+I (120647) OTA_SERVICE: current progress: 53%
+I (122746) OTA_SERVICE: current progress: 57%
+I (124896) OTA_SERVICE: current progress: 61%
+I (126972) OTA_SERVICE: current progress: 66%
+I (128986) OTA_SERVICE: current progress: 70%
+I (131231) OTA_SERVICE: current progress: 74%
+I (133256) OTA_SERVICE: current progress: 79%
+I (135325) OTA_SERVICE: current progress: 85%
+I (137368) OTA_SERVICE: current progress: 90%
+I (139382) OTA_SERVICE: current progress: 95%
+I (140993) esp_image: segment 0: paddr=00600020 vaddr=3c110020 size=463e8h (287720) map
+I (141033) esp_image: segment 1: paddr=00646410 vaddr=3fca1c00 size=05c94h ( 23700) 
+I (141037) esp_image: segment 2: paddr=0064c0ac vaddr=40374000 size=03f6ch ( 16236) 
+I (141040) esp_image: segment 3: paddr=00650020 vaddr=42000020 size=10e288h (1106568) map
+I (141186) esp_image: segment 4: paddr=0075e2b0 vaddr=40377f6c size=19b8ch (105356) 
+I (141201) esp_image: segment 5: paddr=00777e44 vaddr=50000000 size=00024h (    36) 
+I (141205) esp_image: segment 0: paddr=00600020 vaddr=3c110020 size=463e8h (287720) map
+I (141245) esp_image: segment 1: paddr=00646410 vaddr=3fca1c00 size=05c94h ( 23700) 
+I (141249) esp_image: segment 2: paddr=0064c0ac vaddr=40374000 size=03f6ch ( 16236) 
+I (141252) esp_image: segment 3: paddr=00650020 vaddr=42000020 size=10e288h (1106568) map
+I (141399) esp_image: segment 4: paddr=0075e2b0 vaddr=40377f6c size=19b8ch (105356) 
+I (141414) esp_image: segment 5: paddr=00777e44 vaddr=50000000 size=00024h (    36) 
+I (141495) OTA_SERVICE: Update ready; waiting for restart confirmation
+I (141499) BENCH: ota_ui_stall max=198 ms avg=10 ms samples=6023 duration=61564 ms end_phase=5
