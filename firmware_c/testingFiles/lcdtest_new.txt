@@ -1,0 +1,97 @@
+I (849) esp_psram: SPI SRAM memory test OK
+I (858) cpu_start: Pro cpu start user code
+I (858) cpu_start: cpu freq: 160000000 Hz
+I (858) app_init: Application information:
+I (858) app_init: Project name:     esp32s3_monitor_c
+I (858) app_init: App version:      2
+I (859) app_init: Compile time:     Dec 27 2026 16:05:01
+I (859) app_init: ELF file SHA256:  30f8342ca...
+I (859) app_init: ESP-IDF:          v6.0.2-dirty
+I (860) efuse_init: Min chip rev:     v0.0
+I (860) efuse_init: Max chip rev:     v0.99 
+I (860) efuse_init: Chip rev:         v0.2
+I (860) heap_init: Initializing. RAM available for dynamic allocation:
+I (861) heap_init: At 3FCB3F80 len 00035790 (213 KiB): RAM
+I (861) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (861) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (861) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (861) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator
+I (862) spi_flash: detected chip: generic
+I (863) spi_flash: flash io: dio
+I (863) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (864) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (866) main_task: Started on CPU0
+I (867) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (867) main_task: Calling app_main()
+I (898) mainapp: NVS initialization succeed.
+I (1495) BLE_INIT: BT controller compile version [51d9dfd]
+I (1495) BLE_INIT: Using main XTAL as clock source
+I (1496) BLE_INIT: Feature Config, ADV:1, BLE_50:0, DTM:1, SCAN:1, CCA:0, SMP:1, CONNECT:1
+I (1497) BLE_INIT: Bluetooth MAC: a4:cb:8f:d5:e7:ee
+I (1498) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+W (1587) BT_BTM: BTM_BleWriteAdvData, Partial data write into ADV
+W (1589) BT_BTM: BTM_BleWriteScanRsp, Partial data write into ADV
+I (1592) GATTS_TABLE_DEMO: create attribute table successfully, the number handle = 8
+I (1597) GATTS_TABLE_DEMO: SERVICE_START_EVT, status 0, service_handle 40
+I (1597) GATTS_TABLE_DEMO: advertising start successfully
+I (1598) BLE_SERVER: BLE server initialized
+I (1855) ap3216c: AP3216C success!!!
+I (1856) temperature_sensor: Range [-10°C ~ 80°C], error < 1°C
+I (1937) BENCH: iter=0 clear=31290 fill=31257 str16=4009 rect=984 us
+I (1939) mainapp: Running image marked VALID
+I (1941) WIFI_SERVICE: Free internal RAM: 153979
+I (1941) WIFI_SERVICE: Largest internal block: 81920
+I (1942) WIFI_SERVICE: Free DMA RAM: 146191
+I (1942) WIFI_SERVICE: Free PSRAM: 8371920
+I (1942) pp: pp rom version: e7ae62f
+I (1942) net80211: net80211 rom version: e7ae62f
+I (1944) wifi:wifi driver task: 3fcd7d68, prio:23, stack:6656, core=0
+I (1959) wifi:wifi firmware version: 00ad238
+I (1960) wifi:wifi certification version: v7.0
+I (1960) wifi:config NVS flash: enabled
+I (1960) wifi:config nano formatting: disabled
+I (1961) wifi:Init data frame dynamic rx buffer num: 32
+I (1961) wifi:Init static rx mgmt buffer num: 5
+I (1961) wifi:Init management short buffer num: 32
+I (1961) wifi:Init dynamic tx buffer num: 32
+I (1962) wifi:Init static tx FG buffer num: 2
+I (1962) wifi:Init static rx buffer size: 1600
+I (1962) wifi:Init static rx buffer num: 10
+I (1963) wifi:Init dynamic rx buffer num: 32
+I (1964) wifi_init: rx ba win: 6
+I (1964) wifi_init: accept mbox: 6
+I (1964) wifi_init: tcpip mbox: 32
+I (1964) wifi_init: udp mbox: 6
+I (1965) wifi_init: tcp mbox: 6
+I (1965) wifi_init: tcp tx win: 5760
+I (1965) wifi_init: tcp rx win: 5760
+I (1965) wifi_init: tcp mss: 1440
+I (1965) wifi_init: WiFi IRAM OP enabled
+I (1965) wifi_init: WiFi RX IRAM OP enabled
+I (1968) wifi:mode : sta (a4:cb:8f:d5:e7:ec)
+I (1969) wifi:enable tsf
+I (1971) WIFI_SERVICE: wifi ready to scan.
+I (1971) WIFI_SERVICE: wifi initialization finished.
+I (2015) BENCH: iter=1 clear=31961 fill=31271 str16=3955 rect=978 us
+I (2092) BENCH: iter=2 clear=31250 fill=31247 str16=4069 rect=979 us
+I (2170) BENCH: iter=3 clear=31244 fill=31247 str16=3920 rect=978 us
+I (2247) BENCH: iter=4 clear=31234 fill=31230 str16=3910 rect=979 us
+I (2324) BENCH: iter=5 clear=31233 fill=31230 str16=3912 rect=978 us
+I (2401) BENCH: iter=6 clear=31234 fill=31230 str16=3910 rect=979 us
+I (2478) BENCH: iter=7 clear=31246 fill=31240 str16=3911 rect=978 us
+I (2555) BENCH: iter=8 clear=31235 fill=31230 str16=3971 rect=979 us
+I (2632) BENCH: iter=9 clear=31245 fill=31239 str16=3934 rect=984 us
+I (2642) BENCH: avg clear=31317 fill=31242 str16=3950 rect=979 us, fill_max=31271 us
+I (2655) pic_process: Displaying 0:/home.png
+I (3022) png_finish: png_finish
+I (3022) png_decode: elapsed time[ms]:367
+I (22600) BENCH: menu_move = 13763 us
+I (25666) BENCH: menu_move = 13522 us
+I (26584) BENCH: menu_move = 12713 us
+I (27136) BENCH: menu_move = 12303 us
+I (27597) BENCH: menu_move = 13015 us
+I (28394) BENCH: menu_move = 13754 us
+I (29531) BENCH: menu_move = 13580 us
+I (29976) BENCH: menu_move = 12532 us
+I (30394) BENCH: menu_move = 12283 us
+I (30954) BENCH: menu_move = 13088 us

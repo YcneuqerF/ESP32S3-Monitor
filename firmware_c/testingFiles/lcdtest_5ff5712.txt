@@ -1,0 +1,209 @@
+--- 0x403c8904: call_start_cpu0 at C:/esp/v6.0.2/esp-idf/components/bootloader/subproject/main/bootloader_start.c:27
+I (24) boot: ESP-IDF v6.0.2-dirty 2nd stage bootloader
+I (24) boot: compile time Dec 29 2026 11:56:48
+I (25) boot: Multicore bootloader
+I (25) boot: chip revision: v0.2
+I (25) boot: efuse block revision: v1.4
+I (25) boot.esp32s3: Boot SPI Speed : 80MHz
+I (25) boot.esp32s3: SPI Mode       : DIO
+I (26) boot.esp32s3: SPI Flash Size : 16MB
+I (26) boot: Enabling RNG early entropy source...
+I (26) boot: Partition Table:
+I (26) boot: ## Label            Usage          Type ST Offset   Length
+I (26) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (27) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (27) boot:  2 otadata          OTA data         01 00 00010000 00002000
+I (28) boot:  3 images           Unknown data     01 81 00110000 000f0000
+I (28) boot:  4 ota_0            OTA app          00 10 00200000 00400000
+I (29) boot:  5 ota_1            OTA app          00 11 00600000 00400000
+I (29) boot: End of partition table
+I (29) esp_image: segment 0: paddr=00200020 vaddr=3c110020 size=45e08h (286216) map
+I (82) esp_image: segment 1: paddr=00245e30 vaddr=3fca1c00 size=05c94h ( 23700) load
+I (87) esp_image: segment 2: paddr=0024bacc vaddr=40374000 size=0454ch ( 17740) load
+I (92) esp_image: segment 3: paddr=00250020 vaddr=42000020 size=10c804h (1099780) map
+I (293) esp_image: segment 4: paddr=0035c82c vaddr=4037854c size=195ach (103852) load
+I (317) esp_image: segment 5: paddr=00375de0 vaddr=50000000 size=00024h (    36) load
+I (330) boot: Loaded app from partition at offset 0x200000
+I (330) boot: Disabling RNG early entropy source...
+I (331) octal_psram: vendor id    : 0x0d (AP)
+I (331) octal_psram: dev id       : 0x02 (generation 3)
+I (331) octal_psram: density      : 0x03 (64 Mbit)
+I (331) octal_psram: good-die     : 0x01 (Pass)
+I (332) octal_psram: Latency      : 0x01 (Fixed)
+I (332) octal_psram: VCC          : 0x01 (3V)
+I (332) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (332) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (333) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (333) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (333) octal_psram: DriveStrength: 0x00 (1/1)
+I (333) MSPI Timing: Enter psram timing tuning
+I (334) esp_psram: Found 8MB PSRAM device
+I (334) esp_psram: Speed: 80MHz
+I (335) cpu_start: Multicore app
+I (768) esp_psram: SPI SRAM memory test OK
+I (776) cpu_start: Pro cpu start user code
+I (776) cpu_start: cpu freq: 160000000 Hz
+I (777) app_init: Application information:
+I (777) app_init: Project name:     esp32s3_monitor_c
+I (777) app_init: App version:      2
+I (777) app_init: Compile time:     Dec 29 2026 11:53:34
+I (777) app_init: ELF file SHA256:  0bc18566c...
+I (777) app_init: ESP-IDF:          v6.0.2-dirty
+I (778) efuse_init: Min chip rev:     v0.0
+I (778) efuse_init: Max chip rev:     v0.99 
+I (778) efuse_init: Chip rev:         v0.2
+I (778) heap_init: Initializing. RAM available for dynamic allocation:
+I (779) heap_init: At 3FCB3650 len 000360C0 (216 KiB): RAM
+I (779) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (779) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (779) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (780) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator
+I (781) spi_flash: detected chip: generic
+I (781) spi_flash: flash io: dio
+I (782) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (782) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (784) main_task: Started on CPU0
+I (785) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (785) main_task: Calling app_main()
+I (816) mainapp: NVS initialization succeed.
+I (1413) BLE_INIT: BT controller compile version [51d9dfd]
+I (1413) BLE_INIT: Using main XTAL as clock source
+I (1414) BLE_INIT: Feature Config, ADV:1, BLE_50:0, DTM:1, SCAN:1, CCA:0, SMP:1, CONNECT:1
+I (1415) BLE_INIT: Bluetooth MAC: a4:cb:8f:d5:e7:ee
+I (1416) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+W (1489) BT_BTM: BTM_BleWriteAdvData, Partial data write into ADV
+W (1491) BT_BTM: BTM_BleWriteScanRsp, Partial data write into ADV
+I (1495) GATTS_TABLE_DEMO: create attribute table successfully, the number handle = 8
+I (1500) GATTS_TABLE_DEMO: SERVICE_START_EVT, status 0, service_handle 40
+I (1500) GATTS_TABLE_DEMO: advertising start successfully
+I (1501) BLE_SERVER: BLE server initialized
+I (1758) ap3216c: AP3216C success!!!
+I (1759) temperature_sensor: Range [-10°C ~ 80°C], error < 1°C
+I (1773) mainapp: Running image marked VALID
+I (1776) WIFI_SERVICE: Free internal RAM: 156023
+I (1776) WIFI_SERVICE: Largest internal block: 81920
+I (1777) WIFI_SERVICE: Free DMA RAM: 148235
+I (1777) WIFI_SERVICE: Free PSRAM: 8371920
+I (1777) pp: pp rom version: e7ae62f
+I (1778) net80211: net80211 rom version: e7ae62f
+I (1780) wifi:wifi driver task: 3fcd756c, prio:23, stack:6656, core=0
+I (1796) wifi:wifi firmware version: 00ad238
+I (1796) wifi:wifi certification version: v7.0
+I (1796) wifi:config NVS flash: enabled
+I (1796) wifi:config nano formatting: disabled
+I (1797) wifi:Init data frame dynamic rx buffer num: 32
+I (1797) wifi:Init static rx mgmt buffer num: 5
+I (1797) wifi:Init management short buffer num: 32
+I (1798) wifi:Init dynamic tx buffer num: 32
+I (1798) wifi:Init static tx FG buffer num: 2
+I (1798) wifi:Init static rx buffer size: 1600
+I (1798) wifi:Init static rx buffer num: 10
+I (1799) wifi:Init dynamic rx buffer num: 32
+I (1800) wifi_init: rx ba win: 6
+I (1800) wifi_init: accept mbox: 6
+I (1800) wifi_init: tcpip mbox: 32
+I (1801) wifi_init: udp mbox: 6
+I (1801) wifi_init: tcp mbox: 6
+I (1801) wifi_init: tcp tx win: 5760
+I (1801) wifi_init: tcp rx win: 5760
+I (1801) wifi_init: tcp mss: 1440
+I (1801) wifi_init: WiFi IRAM OP enabled
+I (1801) wifi_init: WiFi RX IRAM OP enabled
+I (1804) wifi:mode : sta (a4:cb:8f:d5:e7:ec)
+I (1805) wifi:enable tsf
+I (1808) WIFI_SERVICE: wifi_init_sta finished.
+I (4325) BENCH: iter=0 clear=31901 fill=2346717 str16=65119 rect=108689 us
+I (6626) wifi:Coexist: Wi-Fi connect fail, apply reconnect coex policy
+
+I (6629) WIFI_SERVICE: WiFi reconnect requested (1/5)
+W (6630) WIFI_SERVICE: connect to the AP fail
+W (6630) WIFI_SERVICE: reason code = 201, rssi = -128
+W (6630) WIFI_SERVICE: 未找到目标 AP
+I (6887) BENCH: iter=1 clear=31264 fill=2346507 str16=65272 rect=108741 us
+I (9451) BENCH: iter=2 clear=31270 fill=2348523 str16=65205 rect=108590 us
+W (9944) UI_DISPLAY: display queue full; event dropped
+W (10445) UI_DISPLAY: display queue full; event dropped
+W (10946) UI_DISPLAY: display queue full; event dropped
+I (11447) wifi:Coexist: Wi-Fi connect fail, apply reconnect coex policy
+
+I (11450) WIFI_SERVICE: WiFi reconnect requested (2/5)
+W (11451) WIFI_SERVICE: connect to the AP fail
+W (11451) WIFI_SERVICE: reason code = 201, rssi = -128
+W (11451) WIFI_SERVICE: 未找到目标 AP
+W (11453) UI_DISPLAY: display queue full; event dropped
+W (11954) UI_DISPLAY: display queue full; event dropped
+I (12017) BENCH: iter=3 clear=31306 fill=2350613 str16=65120 rect=108795 us
+W (12455) UI_DISPLAY: display queue full; event dropped
+W (12956) UI_DISPLAY: display queue full; event dropped
+W (13457) UI_DISPLAY: display queue full; event dropped
+W (13958) UI_DISPLAY: display queue full; event dropped
+W (14459) UI_DISPLAY: display queue full; event dropped
+I (14579) BENCH: iter=4 clear=31263 fill=2346840 str16=65229 rect=108535 us
+W (14960) UI_DISPLAY: display queue full; event dropped
+W (15461) UI_DISPLAY: display queue full; event dropped
+W (15962) UI_DISPLAY: display queue full; event dropped
+I (16268) wifi:Coexist: Wi-Fi connect fail, apply reconnect coex policy
+
+I (16271) WIFI_SERVICE: WiFi reconnect requested (3/5)
+W (16271) WIFI_SERVICE: connect to the AP fail
+W (16272) WIFI_SERVICE: reason code = 201, rssi = -128
+W (16272) WIFI_SERVICE: 未找到目标 AP
+W (16463) UI_DISPLAY: display queue full; event dropped
+W (16964) UI_DISPLAY: display queue full; event dropped
+I (17143) BENCH: iter=5 clear=31270 fill=2348091 str16=65294 rect=108523 us
+W (17466) UI_DISPLAY: display queue full; event dropped
+W (17968) UI_DISPLAY: display queue full; event dropped
+W (18469) UI_DISPLAY: display queue full; event dropped
+W (18970) UI_DISPLAY: display queue full; event dropped
+W (19471) UI_DISPLAY: display queue full; event dropped
+I (19705) BENCH: iter=6 clear=31252 fill=2347159 str16=65111 rect=108626 us
+W (19973) UI_DISPLAY: display queue full; event dropped
+W (20474) UI_DISPLAY: display queue full; event dropped
+W (20975) UI_DISPLAY: display queue full; event dropped
+I (21089) wifi:Coexist: Wi-Fi connect fail, apply reconnect coex policy
+
+I (21092) WIFI_SERVICE: WiFi reconnect requested (4/5)
+W (21092) WIFI_SERVICE: connect to the AP fail
+W (21093) WIFI_SERVICE: reason code = 201, rssi = -128
+W (21093) WIFI_SERVICE: 未找到目标 AP
+W (21476) UI_DISPLAY: display queue full; event dropped
+W (21977) UI_DISPLAY: display queue full; event dropped
+I (22271) BENCH: iter=7 clear=31260 fill=2351533 str16=65107 rect=108533 us
+W (22478) UI_DISPLAY: display queue full; event dropped
+W (22979) UI_DISPLAY: display queue full; event dropped
+W (23480) UI_DISPLAY: display queue full; event dropped
+W (23981) UI_DISPLAY: display queue full; event dropped
+W (24482) UI_DISPLAY: display queue full; event dropped
+I (24833) BENCH: iter=8 clear=31853 fill=2346001 str16=65119 rect=108639 us
+W (24984) UI_DISPLAY: display queue full; event dropped
+W (25485) UI_DISPLAY: display queue full; event dropped
+I (25910) wifi:Coexist: Wi-Fi connect fail, apply reconnect coex policy
+
+I (25913) WIFI_SERVICE: WiFi reconnect requested (5/5)
+W (25913) WIFI_SERVICE: connect to the AP fail
+W (25914) WIFI_SERVICE: reason code = 201, rssi = -128
+W (25914) WIFI_SERVICE: 未找到目标 AP
+W (25986) UI_DISPLAY: display queue full; event dropped
+W (26487) UI_DISPLAY: display queue full; event dropped
+W (26988) UI_DISPLAY: display queue full; event dropped
+I (27398) BENCH: iter=9 clear=31275 fill=2349684 str16=65120 rect=108710 us
+I (27409) BENCH: avg clear=31391 fill=2348166 str16=65169 rect=108638 us, fill_max=2351533 us
+I (27442) pic_process: Displaying 0:/home.png
+W (27490) UI_DISPLAY: display queue full; event dropped
+I (27876) png_finish: png_finish
+I (27876) png_decode: elapsed time[ms]:434
+I (30731) wifi:Coexist: Wi-Fi connect fail, apply reconnect coex policy
+
+W (30733) WIFI_SERVICE: connect to the AP fail
+W (30733) WIFI_SERVICE: reason code = 201, rssi = -128
+W (30733) WIFI_SERVICE: 未找到目标 AP
+I (84522) BENCH: menu_move=569120 us
+I (87128) BENCH: menu_move=565549 us
+I (88385) BENCH: menu_move=568783 us
+I (89454) BENCH: menu_move=566371 us
+I (90242) BENCH: menu_move=569524 us
+I (91101) BENCH: menu_move=569263 us
+I (92174) BENCH: menu_move=566804 us
+I (93285) BENCH: menu_move=569171 us
+I (94640) BENCH: menu_move=569432 us
+I (95590) BENCH: menu_move=565936 us
