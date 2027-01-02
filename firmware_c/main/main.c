@@ -123,7 +123,7 @@ void app_main(void)
     
     wifi_service_init();
     
-    // wifi_service_connect(DEFAULT_SSID, DEFAULT_PWD);
+    wifi_service_connect(DEFAULT_SSID, DEFAULT_PWD);
 
     while (true) {
         LED_TOGGLE();
