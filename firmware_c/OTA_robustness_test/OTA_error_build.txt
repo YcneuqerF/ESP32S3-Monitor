@@ -1,0 +1,11 @@
+I (3140838) OTA_SERVICE: Running image: project = esp32s3_monitor_c, version = 2
+I (3145865) esp_https_ota: Starting OTA...
+I (3145865) esp_https_ota: Writing to <ota_1> partition at offset 0x600000
+I (3146076) OTA_SERVICE: Server image: project = esp32s3_monitor_c, version = 3
+I (3146080) OTA_SERVICE: Client abort from normal process.
+I (3446739) OTA_SERVICE: Running image: project = esp32s3_monitor_c, version = 2
+I (3447646) esp_https_ota: Starting OTA...
+I (3447646) esp_https_ota: Writing to <ota_1> partition at offset 0x600000
+I (3447957) OTA_SERVICE: Server image: project = esp32s3_monitor_c, version = 3
+I (3447960) OTA_SERVICE: Client abort from normal process.
+W (3447960) OTA_SERVICE: OTA request failed: ESP_ERR_INVALID_VERSION

@@ -124,6 +124,7 @@ void app_main(void)
     wifi_service_init();
     
     wifi_service_connect(DEFAULT_SSID, DEFAULT_PWD);
+    // ESP_LOGI(MAINTAG, "error test");
 
     while (true) {
         LED_TOGGLE();

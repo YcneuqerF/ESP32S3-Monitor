@@ -1,0 +1,186 @@
+I (291) esp_image: segment 4: paddr=0035e108 vaddr=40377ffc sizeI (770) esp_psram: SPI SRAM memory test OK
+I (779) cpu_start: Pro cpu start user code
+I (779) cpu_start: cpu freq: 160000000 Hz
+I (779) app_init: Application information:
+I (779) app_init: Project name:     esp32s3_monitor_c
+I (779) app_init: App version:      2
+I (780) app_init: Compile time:     Dec 29 2026 20:14:06
+I (780) app_init: ELF file SHA256:  9ba5a475e...
+--- Warning: Checksum mismatch between flashed and built applications. Checksum of built application is 9024f66b046d27d5212301ba64f9c9859bd72e1999ba4f6f1a3896ed699be8cb
+I (780) app_init: ESP-IDF:          v6.0.2-dirty
+I (780) efuse_init: Min chip rev:     v0.0
+I (780) efuse_init: Max chip rev:     v0.99 
+I (780) efuse_init: Chip rev:         v0.2
+I (781) heap_init: Initializing. RAM available for dynamic allocation:
+I (781) heap_init: At 3FCB3F80 len 00035790 (213 KiB): RAM
+I (781) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (781) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (781) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (782) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator
+I (783) spi_flash: detected chip: generic
+I (783) spi_flash: flash io: dio
+I (784) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (784) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (786) main_task: Started on CPU0
+I (786) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations
+I (787) main_task: Calling app_main()
+I (818) mainapp: NVS initialization succeed.
+I (1414) BLE_INIT: BT controller compile version [51d9dfd]
+I (1414) BLE_INIT: Using main XTAL as clock source
+I (1415) BLE_INIT: Feature Config, ADV:1, BLE_50:0, DTM:1, SCAN:1, CCA:0, SMP:1, CONNECT:1
+I (1416) BLE_INIT: Bluetooth MAC: a4:cb:8f:d5:e7:ee
+I (1417) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+W (1494) BT_BTM: BTM_BleWriteAdvData, Partial data write into ADV
+W (1496) BT_BTM: BTM_BleWriteScanRsp, Partial data write into ADV
+I (1500) GATTS_TABLE_DEMO: create attribute table successfully, the number handle = 8
+I (1505) GATTS_TABLE_DEMO: SERVICE_START_EVT, status 0, service_handle 40
+I (1505) GATTS_TABLE_DEMO: advertising start successfully
+I (1505) BLE_SERVER: BLE server initialized
+I (1763) ap3216c: AP3216C success!!!
+I (1764) temperature_sensor: Range [-10°C ~ 80°C], error < 1°C
+I (1790) pic_process: Displaying 0:/home.png
+I (1804) mainapp: Running image marked VALID
+I (1807) WIFI_SERVICE: Free internal RAM: 152203
+I (1808) WIFI_SERVICE: Largest internal block: 77824
+I (1808) WIFI_SERVICE: Free DMA RAM: 144415
+I (1808) WIFI_SERVICE: Free PSRAM: 8168132
+I (1809) pp: pp rom version: e7ae62f
+I (1809) net80211: net80211 rom version: e7ae62f
+I (1811) wifi:wifi driver task: 3fcd8458, prio:23, stack:6656, core=0
+I (1827) wifi:wifi firmware version: 00ad238
+I (1828) wifi:wifi certification version: v7.0
+I (1828) wifi:config NVS flash: enabled
+I (1828) wifi:config nano formatting: disabled
+I (1829) wifi:Init data frame dynamic rx buffer num: 32
+I (1829) wifi:Init static rx mgmt buffer num: 5
+I (1829) wifi:Init management short buffer num: 32
+I (1830) wifi:Init dynamic tx buffer num: 32
+I (1830) wifi:Init static tx FG buffer num: 2
+I (1830) wifi:Init static rx buffer size: 1600
+I (1831) wifi:Init static rx buffer num: 10
+I (1831) wifi:Init dynamic rx buffer num: 32
+I (1832) wifi_init: rx ba win: 6
+I (1833) wifi_init: accept mbox: 6
+I (1833) wifi_init: tcpip mbox: 32
+I (1833) wifi_init: udp mbox: 6
+I (1833) wifi_init: tcp mbox: 6
+I (1833) wifi_init: tcp tx win: 5760
+I (1833) wifi_init: tcp rx win: 5760
+I (1833) wifi_init: tcp mss: 1440
+I (1834) wifi_init: WiFi IRAM OP enabled
+I (1834) wifi_init: WiFi RX IRAM OP enabled
+I (1837) wifi:mode : sta (a4:cb:8f:d5:e7:ec)
+I (1838) wifi:enable tsf
+I (1839) WIFI_SERVICE: wifi ready to scan.
+I (1840) WIFI_SERVICE: wifi initialization finished.
+W (1841) wifi:Password length matches WPA2 standards, authmode threshold changes from OPEN to WPA2
+I (1855) wifi:state: init -> auth (0xb0)
+I (1898) wifi:state: auth -> assoc (0x0)
+I (1950) wifi:state: assoc -> run (0x10)
+I (1987) wifi:connected with OnePlus Ace 3V, aid = 3, channel 1, BW20, bssid = 8e:bd:4f:23:48:3e
+I (1988) wifi:security: WPA2-PSK, phy: bgn, rssi: -12, cipher(pairwise:0x3, group:0x3), pmf:0
+I (1991) wifi:pm start, type: 1
+
+I (1992) wifi:dp: 1, bi: 102400, li: 3, scale listen interval from 307200 us to 307200 us
+I (1992) wifi:set rx beacon pti, rx_bcn_pti: 14, bcn_timeout: 25000, mt_pti: 14, mt_time: 10000
+I (1995) WIFI_SERVICE: connect to the AP successfully.
+I (1996) WIFI_SERVICE: connected SSID:OnePlus Ace 3V
+I (2026) wifi:<ba-add>idx:0 (ifx:0, 8e:bd:4f:23:48:3e), tid:0, ssn:0, winSize:64
+I (2128) wifi:dp: 2, bi: 102400, li: 4, scale listen interval from 307200 us to 409600 us
+I (2129) wifi:AP's beacon interval = 102400 us, DTIM period = 2
+I (2194) png_finish: png_finish
+I (2195) png_decode: elapsed time[ms]:405
+I (3055) esp_netif_handlers: sta ip: 10.214.97.166, mask: 255.255.255.0, gw: 10.214.97.231
+I (3056) WIFI_SERVICE: Got ip:10.214.97.166
+I (3057) UI_DISPLAY: WiFi connect event: 8
+I (9092) wifi:<ba-add>idx:1 (ifx:0, 8e:bd:4f:23:48:3e), tid:3, ssn:0, winSize:64
+I (9096) TIME_SERVICE: Time Synchronized: 2027-01-02 17:58:11
+I (9096) WIFI_SERVICE: SNTP synchronization completed.
+I (47896) OTA_SERVICE: Running image: project = esp32s3_monitor_c, version = 2
+I (62470) esp_https_ota: Starting OTA...
+I (62471) esp_https_ota: Writing to <ota_1> partition at offset 0x600000
+I (68085) OTA_SERVICE: Server image: project = esp32s3_monitor_c, version = 3
+I (68088) OTA_SERVICE: Client abort from normal process.
+I (270678) OTA_SERVICE: Running image: project = esp32s3_monitor_c, version = 2
+I (279026) esp_https_ota: Starting OTA...
+I (279027) esp_https_ota: Writing to <ota_1> partition at offset 0x600000
+I (279137) OTA_SERVICE: Server image: project = esp32s3_monitor_c, version = 3
+I (279137) OTA_SERVICE: Attempting to download update from https://10.214.97.84:8070/firmware.bin
+I (282118) OTA_SERVICE: current progress: 4%
+I (288669) OTA_SERVICE: current progress: 7%
+I (290705) OTA_SERVICE: current progress: 12%
+I (294911) OTA_SERVICE: current progress: 13%
+I (296973) OTA_SERVICE: current progress: 18%
+I (298989) OTA_SERVICE: current progress: 21%
+I (301045) OTA_SERVICE: current progress: 26%
+I (303102) OTA_SERVICE: current progress: 30%
+I (305253) OTA_SERVICE: current progress: 34%
+I (307293) OTA_SERVICE: current progress: 38%
+I (309324) OTA_SERVICE: current progress: 42%
+I (311378) OTA_SERVICE: current progress: 46%
+I (313399) OTA_SERVICE: current progress: 51%
+I (314236) wifi:state: run -> init (0x1a0)
+I (314438) wifi:pm stop, total sleep time: 239442041 us / 312445970 us
+
+I (314439) wifi:<ba-del>idx:0, tid:0
+I (314439) wifi:<ba-del>idx:1, tid:3
+W (314443) WIFI_SERVICE: connect to the AP fail
+E (314443) esp-tls-mbedtls: read error :-0x004C
+W (314443) WIFI_SERVICE: reason code = 1, rssi = -10
+E (314443) transport_base: esp_tls_conn_read error, errno=Software caused connection abort
+W (314443) WIFI_SERVICE: 断开原因码：1
+W (314444) HTTP_CLIENT: esp_transport_read returned:-76 and errno:113 
+I (314444) UI_DISPLAY: WiFi connect event: 9
+E (314445) HTTP_CLIENT: transport_read: error - -1 | ESP_FAIL
+I (314454) WIFI_SERVICE: WIFI reconnect requested (1/5)
+E (314456) esp-tls-mbedtls: read error :-0x004C
+E (314456) transport_base: esp_tls_conn_read error, errno=Software caused connection abort
+W (314456) HTTP_CLIENT: esp_transport_read returned:-76 and errno:113 
+E (314457) HTTP_CLIENT: transport_read: error - -1 | ESP_FAIL
+E (314458) esp_https_ota: data read -1, errno 113
+E (314458) OTA_SERVICE: OTA download failed: ESP_FAIL
+I (314460) OTA_SERVICE: Client abort from normal process.
+W (314460) OTA_SERVICE: OTA request failed: ESP_FAIL
+I (319270) wifi:Coexist: Wi-Fi connect fail, apply reconnect coex policy
+
+W (319272) WIFI_SERVICE: connect to the AP fail
+W (319272) WIFI_SERVICE: reason code = 201, rssi = -128
+W (319273) WIFI_SERVICE: 未找到目标 AP
+I (319274) WIFI_SERVICE: WIFI reconnect requested (2/5)
+I (324091) wifi:Coexist: Wi-Fi connect fail, apply reconnect coex policy
+
+W (324093) WIFI_SERVICE: connect to the AP fail
+W (324093) WIFI_SERVICE: reason code = 201, rssi = -128
+W (324094) WIFI_SERVICE: 未找到目标 AP
+I (324095) WIFI_SERVICE: WIFI reconnect requested (3/5)
+I (328912) wifi:Coexist: Wi-Fi connect fail, apply reconnect coex policy
+
+W (328914) WIFI_SERVICE: connect to the AP fail
+W (328914) WIFI_SERVICE: reason code = 201, rssi = -128
+W (328914) WIFI_SERVICE: 未找到目标 AP
+I (328916) WIFI_SERVICE: WIFI reconnect requested (4/5)
+I (328923) wifi:state: init -> auth (0xb0)
+I (328933) wifi:state: auth -> assoc (0x0)
+I (328964) wifi:state: assoc -> run (0x10)
+I (329006) wifi:connected with OnePlus Ace 3V, aid = 2, channel 1, BW20, bssid = 2a:c6:7f:f1:26:09
+I (329007) wifi:security: WPA2-PSK, phy: bgn, rssi: -9, cipher(pairwise:0x3, group:0x3), pmf:0
+I (329010) wifi:pm start, type: 1
+
+I (329011) wifi:dp: 1, bi: 102400, li: 3, scale listen interval from 307200 us to 307200 us
+I (329011) wifi:set rx beacon pti, rx_bcn_pti: 14, bcn_timeout: 25000, mt_pti: 14, mt_time: 10000
+I (329014) WIFI_SERVICE: connect to the AP successfully.
+I (329014) WIFI_SERVICE: connected SSID:OnePlus Ace 3V
+I (329034) wifi:<ba-add>idx:0 (ifx:0, 2a:c6:7f:f1:26:09), tid:0, ssn:0, winSize:64
+I (329094) wifi:dp: 2, bi: 102400, li: 4, scale listen interval from 307200 us to 409600 us
+I (329095) wifi:AP's beacon interval = 102400 us, DTIM period = 2
+I (330102) esp_netif_handlers: sta ip: 10.214.97.166, mask: 255.255.255.0, gw: 10.214.97.231
+I (330103) WIFI_SERVICE: Got ip:10.214.97.166
+I (330103) UI_DISPLAY: WiFi connect event: 8
+I (331657) wifi:<ba-add>idx:1 (ifx:0, 2a:c6:7f:f1:26:09), tid:3, ssn:0, winSize:64
+I (331661) TIME_SERVICE: Time Synchronized: 2027-01-02 18:03:34
+I (331661) WIFI_SERVICE: SNTP synchronization completed.
+I (338177) OTA_SERVICE: Running image: project = esp32s3_monitor_c, version = 2
+I (339645) esp_https_ota: Starting OTA...
+I (339646) esp_https_ota: Writing to <ota_1> partition at offset 0x600000
+I (339768) OTA_SERVICE: Server image: project = esp32s3_monitor_c, version = 3
+I (339771) OTA_SERVICE: Client abort from normal process.

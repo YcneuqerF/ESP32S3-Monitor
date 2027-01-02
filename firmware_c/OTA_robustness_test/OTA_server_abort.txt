@@ -1,0 +1,45 @@
+I (583502) esp_https_ota: Writing to <ota_1> partition at offset 0x600000
+I (583772) OTA_SERVICE: Server image: project = esp32s3_monitor_c, version = 3
+I (583772) OTA_SERVICE: Attempting to download update from https://10.214.97.84:8070/firmware.bin
+I (585937) OTA_SERVICE: current progress: 4%
+I (588015) OTA_SERVICE: current progress: 8%
+I (590053) OTA_SERVICE: current progress: 11%
+I (592104) OTA_SERVICE: current progress: 16%
+I (594118) OTA_SERVICE: current progress: 20%
+I (596183) OTA_SERVICE: current progress: 24%
+I (598249) OTA_SERVICE: current progress: 29%
+I (600266) OTA_SERVICE: current progress: 33%
+I (602411) OTA_SERVICE: current progress: 37%
+I (604665) OTA_SERVICE: current progress: 41%
+I (606812) OTA_SERVICE: current progress: 45%
+I (608884) OTA_SERVICE: current progress: 50%
+E (610234) esp-tls-mbedtls: read error :-0x0050
+E (610235) transport_base: esp_tls_conn_read error, errno=Connection reset by peer
+W (610235) HTTP_CLIENT: esp_transport_read returned:-80 and errno:104 
+E (610235) HTTP_CLIENT: transport_read: error - -1 | ESP_FAIL
+E (610245) esp-tls-mbedtls: read error :-0x0050
+E (610245) transport_base: esp_tls_conn_read error, errno=Connection reset by peer
+W (610246) HTTP_CLIENT: esp_transport_read returned:-80 and errno:104 
+E (610246) HTTP_CLIENT: transport_read: error - -1 | ESP_FAIL
+E (610246) esp_https_ota: data read -1, errno 104
+E (610246) OTA_SERVICE: OTA download failed: ESP_FAIL
+I (610248) OTA_SERVICE: Client abort from normal process.
+W (610248) OTA_SERVICE: OTA request failed: ESP_FAIL
+
+*(user press K2 RETRY)
+I (620078) OTA_SERVICE: Running image: project = esp32s3_monitor_c, version = 2
+E (630084) esp-tls: [sock=54] select() timeout
+E (630085) esp-tls: Failed to open new connection
+E (630085) transport_base: Failed to open a new connection
+E (630085) HTTP_CLIENT: Connection failed, sock < 0
+E (630086) esp_https_ota: Failed to open HTTP connection: ESP_ERR_HTTP_CONNECT
+E (630086) esp_https_ota: Failed to establish HTTP connection
+E (630086) OTA_SERVICE: OTA begin failed: ESP_ERR_HTTP_CONNECT
+W (630087) OTA_SERVICE: OTA request failed: ESP_ERR_HTTP_CONNECT
+
+*(restart server and RETRY)
+I (735262) OTA_SERVICE: Running image: project = esp32s3_monitor_c, version = 2
+I (736355) esp_https_ota: Starting OTA...
+I (736355) esp_https_ota: Writing to <ota_1> partition at offset 0x600000
+I (736480) OTA_SERVICE: Server image: project = esp32s3_monitor_c, version = 3
+I (736484) OTA_SERVICE: Client abort from normal process.
