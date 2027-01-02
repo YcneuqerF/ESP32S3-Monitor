@@ -196,7 +196,8 @@ static esp_err_t ota_check_image(bool install)
                 if (new_read_bytes > last_got_bytes){
                     last_got_bytes = new_read_bytes;
                     last_increase_log = now;
-                }else if (now - last_increase_log >= stall_timeout){ // 接收的字节连续30s没有增长，abort
+                }else if (now - last_increase_log >= stall_timeout){ 
+                    // 接收的字节连续30s没有增长，abort
                     ESP_LOGW(TAG, "OTA stalled at %d bytes for 30 secs", last_got_bytes);
                     ota_service_connection_abort(handle);
                     return ESP_ERR_TIMEOUT;
